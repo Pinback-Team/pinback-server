@@ -56,8 +56,8 @@ subprojects {
         inputs.property("java.vendor", System.getProperty("java.vendor"))
         inputs.property("java.version", System.getProperty("java.version"))
 
-        // 병렬 테스트 실행
-        maxParallelForks = Runtime.runtime.availableProcessors().intdiv(2) ?: 1
+        // 테스트 JVM은 1개로 실행: 테스트가 짧아 포크 기동 비용이 병렬 이득보다 크다 (#171)
+        maxParallelForks = 1
 
         // 테스트 성능 최적화
         jvmArgs = ['-XX:+UseG1GC', '-Xmx1g']
