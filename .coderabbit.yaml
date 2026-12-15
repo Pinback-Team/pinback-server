@@ -1,0 +1,17 @@
+language: ko-KR
+
+reviews:
+  profile: chill
+  # 요약은 PR 본문에 쓰지 않고 리뷰 댓글(walkthrough)에만 남긴다
+  high_level_summary: false
+  high_level_summary_in_walkthrough: true
+  poem: false
+  auto_review:
+    enabled: true
+    drafts: false
+    # 기본 브랜치(main) 외에 dev 대상 PR도 리뷰한다
+    base_branches:
+      - dev
+  path_filters:
+    - "!**/build/**"
+    - "!**/*.lock"
