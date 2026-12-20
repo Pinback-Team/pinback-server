@@ -14,7 +14,7 @@ dependencies {
     // Test용 H2 데이터베이스
     testImplementation 'com.h2database:h2'
 
-    implementation 'org.springframework.boot:spring-boot-starter-webflux'
+    implementation 'org.springframework.boot:spring-boot-starter-webclient'
 
     annotationProcessor 'org.springframework.boot:spring-boot-configuration-processor'
 

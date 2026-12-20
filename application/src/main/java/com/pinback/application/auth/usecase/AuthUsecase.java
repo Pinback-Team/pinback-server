@@ -1,5 +1,6 @@
 package com.pinback.application.auth.usecase;
 
+import java.time.Duration;
 import java.time.LocalTime;
 import java.util.UUID;
 
@@ -266,8 +267,7 @@ public class AuthUsecase {
 		stringRedisTemplate.opsForValue().set(
 			"RT:" + userId.toString(),
 			refreshToken,
-			refreshTokenExpirationPeriod,
-			java.util.concurrent.TimeUnit.MILLISECONDS
+			Duration.ofMillis(refreshTokenExpirationPeriod)
 		);
 	}
 }

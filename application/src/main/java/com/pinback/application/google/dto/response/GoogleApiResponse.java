@@ -1,6 +1,6 @@
 package com.pinback.application.google.dto.response;
 
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 
 public record GoogleApiResponse(
 	String id,
