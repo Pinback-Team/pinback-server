@@ -6,7 +6,6 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.TimeUnit;
 
 import org.springframework.context.annotation.Profile;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -49,7 +48,7 @@ public class AcornService implements AcornServicePort {
 		if (currentAcorns < MAX_ACORNS_PER_DAY) {
 			finalAcorns = currentAcorns + 1;
 			long ttlSeconds = calculateTtlSeconds(user);
-			redisTemplate.opsForValue().set(key, String.valueOf(finalAcorns), ttlSeconds, TimeUnit.SECONDS);
+			redisTemplate.opsForValue().set(key, String.valueOf(finalAcorns), Duration.ofSeconds(ttlSeconds));
 			log.info("사용자 {}가 도토리 1개를 획득했습니다. 최종 도토리: {}, TTL: {} 초", user.getId(), finalAcorns, ttlSeconds);
 			return new AcornCollectResult(finalAcorns, true);
 		}
