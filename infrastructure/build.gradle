@@ -4,18 +4,22 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
     runtimeOnly 'com.mysql:mysql-connector-j'
     testImplementation 'com.h2database:h2'
+    testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
 
     implementation 'org.springframework.boot:spring-boot-starter-web'
 
     implementation 'org.springframework.boot:spring-boot-starter-security'
 
-    implementation "io.github.openfeign.querydsl:querydsl-core:6.11"
-    implementation "io.github.openfeign.querydsl:querydsl-jpa:6.11"
-    annotationProcessor "io.github.openfeign.querydsl:querydsl-apt:6.11:jpa"
+    implementation "io.github.openfeign.querydsl:querydsl-core:7.8.1"
+    implementation "io.github.openfeign.querydsl:querydsl-jpa:7.8.2"
+    annotationProcessor "io.github.openfeign.querydsl:querydsl-apt:7.8:jpa"
 
     implementation 'org.springframework.boot:spring-boot-starter-data-redis'
+    // RedisConfig의 직렬화는 Jackson 2를 그대로 쓴다
+    implementation 'com.fasterxml.jackson.core:jackson-databind'
+    implementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310'
 
-    implementation 'com.google.firebase:firebase-admin:9.2.0'
+    implementation 'com.google.firebase:firebase-admin:9.12.0'
 
     implementation 'com.auth0:java-jwt:4.5.0'
 
