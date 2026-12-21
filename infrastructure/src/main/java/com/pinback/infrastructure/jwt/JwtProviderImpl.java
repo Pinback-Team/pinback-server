@@ -7,7 +7,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import com.auth0.jwt.JWT;
-import com.auth0.jwt.JWTCreator;
 import com.auth0.jwt.algorithms.Algorithm;
 import com.auth0.jwt.exceptions.JWTVerificationException;
 import com.auth0.jwt.interfaces.DecodedJWT;
@@ -23,7 +22,7 @@ public class JwtProviderImpl implements JwtProvider {
 	private final String key;
 	private final long accessExpirationPeriod;
 	private final long refreshTokenExpirationPeriod;
-	private final JWTCreator.Builder jwtBuilder;
+	private final String issuer;
 
 	public JwtProviderImpl(@Value("${jwt.secret-key}") String key,
 		@Value("${jwt.accessExpirationPeriod}") long accessExpirationPeriod,
@@ -33,13 +32,13 @@ public class JwtProviderImpl implements JwtProvider {
 		this.key = key;
 		this.accessExpirationPeriod = accessExpirationPeriod;
 		this.refreshTokenExpirationPeriod = refreshTokenExpirationPeriod;
-		this.jwtBuilder = JWT.create()
-			.withIssuer(issuer);
+		this.issuer = issuer;
 	}
 
 	@Override
 	public String createAccessToken(UUID id) {
-		return jwtBuilder
+		return JWT.create()
+			.withIssuer(issuer)
 			.withClaim(ID_CLAIM, id.toString())
 			.withSubject(ACCESS_TOKEN_SUBJECT)
 			.withExpiresAt(Instant.now().plusMillis(accessExpirationPeriod))
@@ -65,7 +64,8 @@ public class JwtProviderImpl implements JwtProvider {
 
 	@Override
 	public String createRefreshToken(UUID userId) {
-		return jwtBuilder
+		return JWT.create()
+			.withIssuer(issuer)
 			.withClaim(ID_CLAIM, userId.toString())
 			.withSubject(REFRESH_TOKEN_SUBJECT)
 			.withExpiresAt(Instant.now().plusMillis(refreshTokenExpirationPeriod))
