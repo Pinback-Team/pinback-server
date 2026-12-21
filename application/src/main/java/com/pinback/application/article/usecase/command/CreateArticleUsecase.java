@@ -28,7 +28,6 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-@Transactional
 public class CreateArticleUsecase implements CreateArticlePort {
 
 	private static final long MEMO_LIMIT_LENGTH = 500;
@@ -42,8 +41,10 @@ public class CreateArticleUsecase implements CreateArticlePort {
 	private final ScheduleArticleReminderPort scheduleArticleReminder;
 
 	private final ArticleMetadataPort articleMetadataPort;
+	private final ArticleWithMetadataSaver articleWithMetadataSaver;
 
 	@Override
+	@Transactional
 	public void createArticle(User user, ArticleCreateCommand command) {
 		validateArticleCreation(user, command);
 
@@ -54,24 +55,22 @@ public class CreateArticleUsecase implements CreateArticlePort {
 		scheduleReminderIfNeeded(savedArticle, user, command.remindTime());
 	}
 
+	/**
+	 * 외부 메타데이터 조회(최대 수 초) 동안 트랜잭션과 DB 커넥션을 잡지 않도록 이 메서드에는 트랜잭션을 두지 않는다.
+	 * NOT_SUPPORTED로 두면 첫 중복 검사에서 만든 EntityManager가 메서드 끝까지 묶여 커넥션을 계속 점유한다.
+	 */
 	@Override
 	public void createArticleV3(User user, ArticleCreateCommand command) {
-		// 1. url 중복 검증
+		// 1. url 중복, 메모 길이 검증 (중복이면 외부 호출 없이 거절)
 		validateArticleCreation(user, command);
 
-		// 2. 메타데이터 가져오기
+		// 2. 메타데이터 가져오기 (외부 호출, 트랜잭션 밖)
 		ArticleMetadataResponse metadata = articleMetadataPort.extractMetadata(command.url());
 
-		// 3.0 로그로 찍어서 확인해보기
 		log.info("title: {}, thumbnail: {}", metadata.title(), metadata.thumbnailUrl());
 
-		// 3. 아티클 저장
-		Category category = getCategoryPort.getCategoryAndUser(command.categoryId(), user);
-		// s3에 url 있는지 확인 후 있으면 가져오고, 없으면 저장해서 가져오기
-		Article article = Article.createWithMetaData(command.url(), command.memo(), user, category,
-			command.remindTime(), metadata.title(), metadata.thumbnailUrl());
-		Article savedArticle = articleSaveService.save(article);
-		scheduleReminderIfNeeded(savedArticle, user, command.remindTime());
+		// 3. 아티클 저장, 리마인드 예약 (짧은 쓰기 트랜잭션)
+		articleWithMetadataSaver.save(user, command, metadata);
 	}
 
 	private void validateArticleCreation(User user, ArticleCreateCommand command) {
