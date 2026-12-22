@@ -60,7 +60,7 @@ public class SecurityConfig {
 				).permitAll()
 
 				.requestMatchers(
-					"/api/v1/test/*"
+					"/api/v1/test/health"
 				).permitAll()
 
 				.requestMatchers(
