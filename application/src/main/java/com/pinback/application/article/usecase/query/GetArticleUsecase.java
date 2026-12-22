@@ -35,6 +35,8 @@ import com.pinback.application.article.dto.response.TodayRemindResponseV3;
 import com.pinback.application.article.port.in.GetArticlePort;
 import com.pinback.application.article.port.out.ArticleGetServicePort;
 import com.pinback.application.category.port.in.GetCategoryPort;
+import com.pinback.application.common.exception.ArticleNotFoundException;
+import com.pinback.application.common.exception.ArticleNotOwnedException;
 import com.pinback.application.common.exception.InvalidReadStatusException;
 import com.pinback.domain.article.entity.Article;
 import com.pinback.domain.category.entity.Category;
@@ -51,9 +53,13 @@ public class GetArticleUsecase implements GetArticlePort {
 	private final GetCategoryPort getCategoryPort;
 
 	@Override
-	public ArticleDetailResponse getArticleDetail(long articleId) {
-		Article article = articleGetServicePort.findById(articleId);
-		return ArticleDetailResponse.from(article);
+	public ArticleDetailResponse getArticleDetail(User user, long articleId) {
+		try {
+			Article article = articleGetServicePort.findByUserAndId(user, articleId);
+			return ArticleDetailResponse.from(article);
+		} catch (ArticleNotOwnedException e) {
+			throw new ArticleNotFoundException();
+		}
 	}
 
 	@Override

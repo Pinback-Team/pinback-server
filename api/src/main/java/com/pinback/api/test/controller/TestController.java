@@ -1,7 +1,7 @@
 package com.pinback.api.test.controller;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -21,6 +21,7 @@ import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/api/v1/test")
+@ConditionalOnProperty(name = "pinback.test-api.enabled", havingValue = "true")
 @RequiredArgsConstructor
 public class TestController {
 	private final TestPort testPort;
@@ -55,11 +56,6 @@ public class TestController {
 	) {
 		testPort.deleteArticlesByCategory(user, categoryId);
 		return ResponseDto.ok();
-	}
-
-	@GetMapping("/health")
-	public ResponseDto<String> healthCheck() {
-		return ResponseDto.ok("OK");
 	}
 
 	@DeleteMapping("/user")

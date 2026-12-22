@@ -29,6 +29,8 @@ import com.pinback.application.article.dto.response.GetAllArticlesResponse;
 import com.pinback.application.article.dto.response.TodayRemindResponse;
 import com.pinback.application.article.port.out.ArticleGetServicePort;
 import com.pinback.application.category.port.in.GetCategoryPort;
+import com.pinback.application.common.exception.ArticleNotFoundException;
+import com.pinback.application.common.exception.ArticleNotOwnedException;
 import com.pinback.domain.article.entity.Article;
 import com.pinback.domain.category.entity.Category;
 import com.pinback.domain.user.entity.User;
@@ -58,22 +60,37 @@ class GetArticleUsecaseTest extends ApplicationTestBase {
 		ReflectionTestUtils.setField(article, "id", 1L);
 	}
 
-	@DisplayName("아티클 상세 정보를 조회할 수 있다")
+	@DisplayName("자신의 아티클 상세 정보를 조회할 수 있다")
 	@Test
 	void getArticleDetail_Success() {
 		// given
 		Long articleId = 1L;
-		when(articleGetServicePort.findById(articleId)).thenReturn(article);
+		when(articleGetServicePort.findByUserAndId(user, articleId)).thenReturn(article);
 
 		// when
-		ArticleDetailResponse response = getArticleUsecase.getArticleDetail(articleId);
+		ArticleDetailResponse response = getArticleUsecase.getArticleDetail(user, articleId);
 
 		// then
 		assertThat(response).isNotNull();
 		assertThat(response.url()).isEqualTo(article.getUrl());
 		assertThat(response.memo()).isEqualTo(article.getMemo());
 		assertThat(response.remindAt()).isEqualTo(article.getRemindAt());
-		verify(articleGetServicePort).findById(articleId);
+		verify(articleGetServicePort).findByUserAndId(user, articleId);
+	}
+
+	@DisplayName("다른 사용자의 아티클 상세를 조회하면 아티클 없음 예외가 발생한다")
+	@Test
+	void getArticleDetail_NotOwned() {
+		// given
+		User anotherUser = user();
+		ReflectionTestUtils.setField(anotherUser, "id", java.util.UUID.randomUUID());
+		Long articleId = article.getId();
+		when(articleGetServicePort.findByUserAndId(anotherUser, articleId)).thenThrow(new ArticleNotOwnedException());
+
+		// when & then
+		assertThatThrownBy(() -> getArticleUsecase.getArticleDetail(anotherUser, articleId))
+			.isInstanceOf(ArticleNotFoundException.class);
+		verify(articleGetServicePort).findByUserAndId(anotherUser, articleId);
 	}
 
 	@DisplayName("URL로 아티클 존재 여부를 확인할 수 있다")
