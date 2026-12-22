@@ -16,7 +16,7 @@ import com.pinback.application.article.dto.response.TodayRemindResponseV3;
 import com.pinback.domain.user.entity.User;
 
 public interface GetArticlePort {
-	ArticleDetailResponse getArticleDetail(long articleId);
+	ArticleDetailResponse getArticleDetail(User user, long articleId);
 
 	ArticleDetailResponse checkArticleExists(User user, String url);
 

@@ -61,9 +61,10 @@ public class ArticleController {
 	@Operation(summary = "아티클 상세 조회", description = "아티클의 상세 정보를 조회합니다")
 	@GetMapping("/{articleId}")
 	public ResponseDto<ArticleDetailResponse> getArticleDetail(
+		@Parameter(hidden = true) @CurrentUser User user,
 		@Parameter(description = "아티클 ID") @PathVariable Long articleId
 	) {
-		ArticleDetailResponse response = getArticlePort.getArticleDetail(articleId);
+		ArticleDetailResponse response = getArticlePort.getArticleDetail(user, articleId);
 		return ResponseDto.ok(response);
 	}
 
