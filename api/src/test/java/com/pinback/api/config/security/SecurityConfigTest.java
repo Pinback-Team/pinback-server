@@ -6,6 +6,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import static org.springframework.test.web.servlet.setup.MockMvcBuilders.*;
 
+import java.util.UUID;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -40,12 +42,17 @@ import com.pinback.api.test.controller.TestController;
 import com.pinback.application.auth.usecase.AuthUsecase;
 import com.pinback.application.test.port.in.TestPort;
 import com.pinback.infrastructure.jwt.JwtUtil;
+import com.pinback.infrastructure.jwt.exception.InvalidTokenException;
 
 @SpringJUnitWebConfig(SecurityConfigTest.MvcConfig.class)
 @TestPropertySource(properties = "pinback.test-api.enabled=true")
 class SecurityConfigTest {
 	private static final String V1_AUTH = "/api/v1/auth";
 	private static final String V1_TEST = "/api/v1/test";
+	private static final String PROTECTED_PATH = "/api/v1/articles/saved";
+	private static final String INVALID_TOKEN_BODY = """
+		{"code":"c40101","message":"유효하지 않은 토큰입니다."}
+		""";
 
 	@Autowired
 	private WebApplicationContext context;
@@ -104,6 +111,45 @@ class SecurityConfigTest {
 		mvc.perform(post(V1_TEST + "/push").contentType(MediaType.APPLICATION_JSON).content("{}"))
 			.andExpect(status().isUnauthorized());
 		verifyNoInteractions(testPort);
+	}
+
+	@DisplayName("Bearer 형식이 아닌 Authorization 헤더는 INVALID_TOKEN 으로 거부한다")
+	@ParameterizedTest(name = "{0}")
+	@ValueSource(strings = {"x", "Token abc", "bearer abc"})
+	void rejectsMalformedAuthorizationHeader(String header) throws Exception {
+		mvc.perform(get(PROTECTED_PATH).header("Authorization", header))
+			.andExpect(status().isUnauthorized())
+			.andExpect(content().json(INVALID_TOKEN_BODY, JsonCompareMode.STRICT));
+		verifyNoInteractions(jwtUtil);
+	}
+
+	@DisplayName("Bearer 접두사 뒤에 토큰이 없으면 INVALID_TOKEN 으로 거부한다")
+	@ParameterizedTest(name = "{0}")
+	@ValueSource(strings = {"Bearer ", "Bearer    "})
+	void rejectsBlankBearerToken(String header) throws Exception {
+		mvc.perform(get(PROTECTED_PATH).header("Authorization", header))
+			.andExpect(status().isUnauthorized())
+			.andExpect(content().json(INVALID_TOKEN_BODY, JsonCompareMode.STRICT));
+		verifyNoInteractions(jwtUtil);
+	}
+
+	@DisplayName("Bearer 형식이지만 유효하지 않은 토큰은 INVALID_TOKEN 으로 거부한다")
+	@Test
+	void rejectsInvalidBearerToken() throws Exception {
+		when(jwtUtil.extractId("invalid-token")).thenThrow(new InvalidTokenException());
+
+		mvc.perform(get(PROTECTED_PATH).header("Authorization", "Bearer invalid-token"))
+			.andExpect(status().isUnauthorized())
+			.andExpect(content().json(INVALID_TOKEN_BODY, JsonCompareMode.STRICT));
+	}
+
+	@DisplayName("유효한 Bearer 토큰이면 인증 후 보호 경로에 접근한다")
+	@Test
+	void acceptsValidBearerToken() throws Exception {
+		when(jwtUtil.extractId("valid-token")).thenReturn(UUID.randomUUID());
+
+		mvc.perform(get(PROTECTED_PATH).header("Authorization", "Bearer valid-token"))
+			.andExpect(status().isNoContent());
 	}
 
 	@DisplayName("기존 공개 API와 문서 경로는 인증 없이 통과한다")
