@@ -13,7 +13,6 @@ import com.pinback.application.auth.dto.SignUpCommand;
 import com.pinback.application.auth.dto.SignUpCommandV3;
 import com.pinback.application.auth.dto.SignUpResponse;
 import com.pinback.application.auth.dto.SignUpResponseV3;
-import com.pinback.application.auth.dto.TokenResponse;
 import com.pinback.application.auth.service.JwtProvider;
 import com.pinback.application.common.exception.InvalidTokenException;
 import com.pinback.application.config.ProfileImageConfig;
@@ -62,15 +61,6 @@ public class AuthUsecase {
 		savePushSubscriptionPort.savePushSubscription(user, signUpCommand.fcmToken());
 
 		return SignUpResponse.from(accessToken);
-	}
-
-	@Transactional(readOnly = true)
-	public TokenResponse getToken(String email) {
-		User user = userGetServicePort.findByEmail(email);
-
-		String accessToken = jwtProvider.createAccessToken(user.getId());
-
-		return new TokenResponse(accessToken);
 	}
 
 	@Transactional
