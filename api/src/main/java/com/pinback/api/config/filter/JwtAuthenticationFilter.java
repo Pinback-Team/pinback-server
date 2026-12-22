@@ -28,6 +28,7 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 	private static final String AUTHORIZATION_HEADER = "Authorization";
+	private static final String BEARER_PREFIX = "Bearer ";
 
 	private final JwtUtil jwtUtil;
 
@@ -42,7 +43,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 			return;
 		}
 
-		String extractToken = jwtUtil.extractToken(token);
+		if (!token.startsWith(BEARER_PREFIX) || !StringUtils.hasText(token.substring(BEARER_PREFIX.length()))) {
+			log.warn("유효하지 않은 토큰: {}", token);
+			handleTokenException(response, INVALID_TOKEN.getMessage(), 401, INVALID_TOKEN.getCode());
+			return;
+		}
+
+		String extractToken = token.substring(BEARER_PREFIX.length());
 
 		try {
 			UUID userId = jwtUtil.extractId(extractToken);
