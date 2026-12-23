@@ -1,0 +1,6 @@
+#
+#Tue Dec 15 13:24:50 KST 2026
+R1\:\ domain\ must\ not\ depend\ on\ application,\ infrastructure\ or\ api=14e86ac1-d406-48bd-90ff-d12f3e8e67b8
+R2\:\ application\ must\ not\ depend\ on\ infrastructure,\ api,\ Redis,\ WebFlux\ or\ Reactor\ Netty=e935bee3-19c6-412d-85bb-e90103120499
+R3\:\ api\ must\ not\ depend\ on\ infrastructure=a4c7bfee-15b5-405f-9697-b5dd0e05be41
+R4\:\ application\ outgoing\ ports\ must\ not\ expose\ Spring\ Data\ domain\ types\ in\ method\ signatures=ce1502fd-483d-4648-b265-fd5abb3467e4
