@@ -32,10 +32,6 @@ public class JwtUtil {
 			.build();
 	}
 
-	public String extractToken(String token) {
-		return token.substring(7);
-	}
-
 	public UUID extractId(String accessToken) {
 		return UUID.fromString(validateToken(accessToken)
 			.getClaim(ID_CLAIM)
