@@ -6,7 +6,6 @@ import org.springframework.transaction.annotation.Transactional;
 import com.pinback.application.article.dto.AcornCollectResult;
 import com.pinback.application.article.dto.response.ReadArticleResponse;
 import com.pinback.application.article.dto.response.ReadRemindArticleResponse;
-import com.pinback.application.article.port.in.UpdateArticleStatusPort;
 import com.pinback.application.article.port.out.ArticleGetServicePort;
 import com.pinback.application.user.usecase.command.ManageAcornUsecase;
 import com.pinback.domain.article.entity.Article;
@@ -19,12 +18,11 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 @RequiredArgsConstructor
 @Transactional
-public class UpdateArticleStatusUsecase implements UpdateArticleStatusPort {
+public class UpdateArticleStatusUsecase {
 
 	private final ArticleGetServicePort articleGetService;
 	private final ManageAcornUsecase manageAcornPort;
 
-	@Override
 	public ReadArticleResponse updateArticleStatus(User user, long articleId) {
 		Article article = articleGetService.findByUserAndId(user, articleId);
 
@@ -40,7 +38,6 @@ public class UpdateArticleStatusUsecase implements UpdateArticleStatusPort {
 		return ReadArticleResponse.of(currentAcorns, false);
 	}
 
-	@Override
 	public ReadRemindArticleResponse updateRemindArticleStatus(User user, long articleId) {
 		Article article = articleGetService.findByUserAndId(user, articleId);
 		int currentAcorns = manageAcornPort.getCurrentAcorns(user.getId());

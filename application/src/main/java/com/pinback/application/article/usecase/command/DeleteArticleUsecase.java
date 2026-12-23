@@ -3,7 +3,6 @@ package com.pinback.application.article.usecase.command;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.pinback.application.article.port.in.DeleteArticlePort;
 import com.pinback.application.article.port.out.ArticleDeleteServicePort;
 import com.pinback.application.article.port.out.ArticleGetServicePort;
 import com.pinback.application.common.exception.ArticleNotOwnedException;
@@ -15,12 +14,11 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 @Transactional
-public class DeleteArticleUsecase implements DeleteArticlePort {
+public class DeleteArticleUsecase {
 
 	private final ArticleGetServicePort articleGetService;
 	private final ArticleDeleteServicePort articleDeleteService;
 
-	@Override
 	public void deleteArticle(User user, long articleId) {
 		Article article = articleGetService.findById(articleId);
 		validateOwnership(article, user);

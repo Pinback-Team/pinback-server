@@ -21,11 +21,11 @@ import com.pinback.application.article.dto.response.ArticlesPageResponse;
 import com.pinback.application.article.dto.response.GetAllArticlesResponse;
 import com.pinback.application.article.dto.response.ReadArticleResponse;
 import com.pinback.application.article.dto.response.TodayRemindResponse;
-import com.pinback.application.article.port.in.CreateArticlePort;
-import com.pinback.application.article.port.in.DeleteArticlePort;
-import com.pinback.application.article.port.in.GetArticlePort;
-import com.pinback.application.article.port.in.UpdateArticlePort;
-import com.pinback.application.article.port.in.UpdateArticleStatusPort;
+import com.pinback.application.article.usecase.command.CreateArticleUsecase;
+import com.pinback.application.article.usecase.command.DeleteArticleUsecase;
+import com.pinback.application.article.usecase.command.UpdateArticleStatusUsecase;
+import com.pinback.application.article.usecase.command.UpdateArticleUsecase;
+import com.pinback.application.article.usecase.query.GetArticleUsecase;
 import com.pinback.domain.user.entity.User;
 import com.pinback.shared.annotation.CurrentUser;
 import com.pinback.shared.dto.ResponseDto;
@@ -42,11 +42,11 @@ import lombok.RequiredArgsConstructor;
 @Tag(name = "Article", description = "아티클 관리 API")
 public class ArticleController {
 
-	private final CreateArticlePort createArticlePort;
-	private final GetArticlePort getArticlePort;
-	private final UpdateArticlePort updateArticlePort;
-	private final UpdateArticleStatusPort updateArticleStatusPort;
-	private final DeleteArticlePort deleteArticlePort;
+	private final CreateArticleUsecase createArticlePort;
+	private final GetArticleUsecase getArticlePort;
+	private final UpdateArticleUsecase updateArticlePort;
+	private final UpdateArticleStatusUsecase updateArticleStatusPort;
+	private final DeleteArticleUsecase deleteArticlePort;
 
 	@Operation(summary = "아티클 생성", description = "새로운 아티클을 생성합니다")
 	@PostMapping
