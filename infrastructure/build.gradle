@@ -23,10 +23,10 @@ dependencies {
 
     implementation 'com.auth0:java-jwt:4.5.0'
 
-    implementation 'org.springframework.boot:spring-boot-starter-webclient'
-
     // S3
-    implementation 'software.amazon.awssdk:s3:2.21.46'
+    implementation('software.amazon.awssdk:s3:2.21.46') {
+        exclude group: 'software.amazon.awssdk', module: 'netty-nio-client'
+    }
 
     implementation 'org.jsoup:jsoup:1.24.1'
 
