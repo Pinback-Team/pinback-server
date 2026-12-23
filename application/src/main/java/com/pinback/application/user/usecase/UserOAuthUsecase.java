@@ -1,11 +1,11 @@
 package com.pinback.application.user.usecase;
 
 import java.io.ByteArrayInputStream;
+import java.io.InputStream;
 import java.util.Objects;
 import java.util.UUID;
 
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
@@ -21,6 +21,8 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class UserOAuthUsecase {
 	private static final String DEFAULT_CONTENT_TYPE = "image/jpeg";
+	// 기존 WebClient의 응답 버퍼 기본 한도(256KB)와 같게 유지한다. 넘으면 업로드하지 않는다.
+	static final int MAX_IMAGE_BYTES = 256 * 1024;
 	private final S3StorageServicePort s3StorageService;
 	private final RestClient googleRestClient;
 
@@ -34,18 +36,29 @@ public class UserOAuthUsecase {
 		}
 
 		try {
-			ResponseEntity<byte[]> response = googleRestClient.get()
+			DownloadedImage image = googleRestClient.get()
 				.uri(imageUrl)
-				.retrieve()
-				.toEntity(byte[].class);
+				.exchange((request, response) -> {
+					if (response.getStatusCode().isError()) {
+						throw new S3UploadException();
+					}
+					try (InputStream body = response.getBody()) {
+						return new DownloadedImage(body.readNBytes(MAX_IMAGE_BYTES + 1),
+							response.getHeaders().getContentType());
+					}
+				});
 
-			byte[] imageBytes = response.getBody();
-			if (imageBytes == null || imageBytes.length == 0) {
+			byte[] imageBytes = image.bytes();
+			if (imageBytes.length == 0) {
 				log.warn("이미지 다운로드 실패: 유효한 데이터 획득 실패.");
 				throw new S3UploadException();
 			}
+			if (imageBytes.length > MAX_IMAGE_BYTES) {
+				log.warn("이미지 다운로드 실패: {}바이트 한도 초과.", MAX_IMAGE_BYTES);
+				throw new S3UploadException();
+			}
 
-			MediaType responseContentType = response.getHeaders().getContentType();
+			MediaType responseContentType = image.contentType();
 			String contentType = responseContentType == null ? DEFAULT_CONTENT_TYPE : responseContentType.toString();
 			try (ByteArrayInputStream inputStream = new ByteArrayInputStream(imageBytes)) {
 				return Objects.requireNonNull(s3StorageService.uploadProfileImage(
@@ -56,5 +69,8 @@ public class UserOAuthUsecase {
 			log.error("Google 이미지 다운로드 또는 S3 업로드 실패. User ID: {}", userId, e);
 			throw new S3UploadException();
 		}
+	}
+
+	private record DownloadedImage(byte[] bytes, MediaType contentType) {
 	}
 }

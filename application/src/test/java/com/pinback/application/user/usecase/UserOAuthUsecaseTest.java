@@ -12,6 +12,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -59,6 +60,26 @@ class UserOAuthUsecaseTest {
 			assertThat(request.path()).isEqualTo(IMAGE_PATH);
 		});
 		verify(storage).uploadProfileImage(any(InputStream.class), eq((long)IMAGE.length), eq("image/png"), eq(USER_ID));
+	}
+
+	@DisplayName("이미지가 256KB이면 업로드하고, 256KB를 넘으면 업로드하지 않고 S3 업로드 예외를 반환한다")
+	@ParameterizedTest(name = "{0}바이트, 업로드={1}")
+	@CsvSource({"262144, true", "262145, false"})
+	void limitsImageSizeTo256Kb(int size, boolean uploaded) {
+		// given
+		http.respond(IMAGE_PATH, 200, "image/png", new byte[size]);
+		when(storage.uploadProfileImage(any(InputStream.class), eq((long)size), eq("image/png"), eq(USER_ID)))
+			.thenReturn(STORED_URL);
+
+		// when / then
+		if (uploaded) {
+			assertThat(usecase.saveProfileImage(USER_ID, http.url(IMAGE_PATH))).isEqualTo(STORED_URL);
+			verify(storage).uploadProfileImage(any(InputStream.class), eq((long)size), eq("image/png"), eq(USER_ID));
+		} else {
+			assertThatThrownBy(() -> usecase.saveProfileImage(USER_ID, http.url(IMAGE_PATH)))
+				.isExactlyInstanceOf(S3UploadException.class);
+			verifyNoInteractions(storage);
+		}
 	}
 
 	@DisplayName("다운로드 응답에 Content-Type이 없으면 image/jpeg로 업로드한다")
