@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.*;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -18,11 +20,13 @@ import com.sun.net.httpserver.HttpServer;
 class GoogleConfigTest {
 
 	private HttpServer server;
+	private ExecutorService executor;
 
 	@BeforeEach
 	void setUp() throws IOException {
 		server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-		server.setExecutor(Executors.newCachedThreadPool());
+		executor = Executors.newCachedThreadPool();
+		server.setExecutor(executor);
 		server.createContext("/hang", exchange -> {
 			try {
 				Thread.sleep(10_000);
@@ -35,8 +39,10 @@ class GoogleConfigTest {
 	}
 
 	@AfterEach
-	void tearDown() {
+	void tearDown() throws InterruptedException {
 		server.stop(0);
+		executor.shutdownNow();
+		assertThat(executor.awaitTermination(5, TimeUnit.SECONDS)).isTrue();
 	}
 
 	@DisplayName("구글 호출 클라이언트는 연결 2초, 읽기 3초 타임아웃을 쓴다")
