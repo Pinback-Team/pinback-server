@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.pinback.application.user.dto.response.UserInfoResponse;
 import com.pinback.application.user.dto.response.UserRemindInfoResponse;
-import com.pinback.application.user.port.in.UserManagementPort;
+import com.pinback.application.user.usecase.UserManagementUsecase;
 import com.pinback.domain.user.entity.User;
 import com.pinback.shared.annotation.CurrentUser;
 import com.pinback.shared.dto.ResponseDto;
@@ -24,7 +24,7 @@ import lombok.RequiredArgsConstructor;
 @Tag(name = "User", description = "사용자 관리 API")
 public class UserController {
 
-	private final UserManagementPort userManagementPort;
+	private final UserManagementUsecase userManagementPort;
 
 	@Operation(summary = "사용자 정보 조회", description = "현재 사용자의 정보를 조회합니다")
 	@GetMapping("/acorns")

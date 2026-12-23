@@ -17,7 +17,6 @@ import com.pinback.application.category.port.out.CategorySaveServicePort;
 import com.pinback.application.notification.port.out.PushSubscriptionDeleteServicePort;
 import com.pinback.application.test.dto.request.PushTestRequest;
 import com.pinback.application.test.dto.response.CategoriesTestResponse;
-import com.pinback.application.test.port.in.TestPort;
 import com.pinback.application.test.port.out.FcmServicePort;
 import com.pinback.application.user.port.out.UserDeleteServicePort;
 import com.pinback.application.user.port.out.UserGetServicePort;
@@ -30,7 +29,7 @@ import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
-public class TestUsecase implements TestPort {
+public class TestUsecase {
 	private static final int CATEGORY_LIMIT = 10;
 	private final FcmServicePort fcmService;
 	private final CategoryGetServicePort categoryGetServicePort;
@@ -43,12 +42,10 @@ public class TestUsecase implements TestPort {
 	private final PushSubscriptionDeleteServicePort pushSubscriptionDeleteServicePort;
 	private final UserDeleteServicePort userDeleteServicePort;
 
-	@Override
 	public void pushTest(PushTestRequest request) {
 		fcmService.sendNotification(request.fcmToken(), request.message());
 	}
 
-	@Override
 	public void createArticlesByCategory(User user, Long categoryId) {
 		String format = "%s:%s";
 		Category category = categoryGetServicePort.findById(categoryId);
@@ -65,7 +62,6 @@ public class TestUsecase implements TestPort {
 		}
 	}
 
-	@Override
 	public CategoriesTestResponse createCategories(User user) {
 		User getUser = userGetServicePort.findById(user.getId());
 		List<String> defaultCategoryNames = Arrays.asList(
@@ -109,14 +105,12 @@ public class TestUsecase implements TestPort {
 			.orElse(CategoryColor.COLOR1);
 	}
 
-	@Override
 	public void deleteArticlesByCategory(User user, Long categoryId) {
 		Category category = categoryGetServicePort.findById(categoryId);
 		User getUser = userGetServicePort.findById(user.getId());
 		articleDeleteServicePort.deleteByCategory(getUser, category.getId());
 	}
 
-	@Override
 	public void deleteUser(User user) {
 		User getUser = userGetServicePort.findById(user.getId());
 		articleDeleteServicePort.deleteAllByUser(getUser);

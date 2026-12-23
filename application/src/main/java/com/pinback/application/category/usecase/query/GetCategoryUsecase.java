@@ -13,7 +13,6 @@ import com.pinback.application.category.dto.response.CategoriesForExtensionRespo
 import com.pinback.application.category.dto.response.CategoryDashboardResponse;
 import com.pinback.application.category.dto.response.CategoryDetailResponseV3;
 import com.pinback.application.category.dto.response.CategoryResponse;
-import com.pinback.application.category.port.in.GetCategoryPort;
 import com.pinback.application.category.port.out.CategoryGetServicePort;
 import com.pinback.domain.article.entity.Article;
 import com.pinback.domain.category.entity.Category;
@@ -24,12 +23,11 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
-public class GetCategoryUsecase implements GetCategoryPort {
+public class GetCategoryUsecase {
 
 	private final CategoryGetServicePort categoryGetServicePort;
 	private final ArticleGetServicePort articleGetServicePort;
 
-	@Override
 	public CategoriesForExtensionResponse getAllCategoriesForExtension(User user) {
 		Optional<Article> articleOptional = articleGetServicePort.findRecentByUser(user);
 		String recentSaved = articleOptional
@@ -44,7 +42,6 @@ public class GetCategoryUsecase implements GetCategoryPort {
 		return CategoriesForExtensionResponse.of(recentSaved, categoryResponses);
 	}
 
-	@Override
 	public CategoriesForDashboardResponse getAllCategoriesForDashboard(User user) {
 		CategoriesForDashboardDto projection = categoryGetServicePort.findAllForDashboard(user.getId());
 
@@ -59,12 +56,10 @@ public class GetCategoryUsecase implements GetCategoryPort {
 		return CategoriesForDashboardResponse.of(categoryResponses);
 	}
 
-	@Override
 	public Category getCategoryAndUser(long categoryId, User user) {
 		return categoryGetServicePort.getCategoryAndUser(categoryId, user);
 	}
 
-	@Override
 	public CategoryDetailResponseV3 getCategoryDetail(User user, Long categoryId) {
 		Category category = categoryGetServicePort.getCategoryAndUser(categoryId, user);
 

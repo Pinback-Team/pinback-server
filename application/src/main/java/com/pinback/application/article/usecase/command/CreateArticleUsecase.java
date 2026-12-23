@@ -10,7 +10,7 @@ import com.pinback.application.article.dto.response.ArticleMetadataResponse;
 import com.pinback.application.article.port.in.CreateArticlePort;
 import com.pinback.application.article.port.out.ArticleGetServicePort;
 import com.pinback.application.article.port.out.ArticleSaveServicePort;
-import com.pinback.application.category.port.in.GetCategoryPort;
+import com.pinback.application.category.usecase.query.GetCategoryUsecase;
 import com.pinback.application.common.exception.ArticleAlreadyExistException;
 import com.pinback.application.common.exception.MemoLengthLimitException;
 import com.pinback.application.notification.port.in.GetPushSubscriptionPort;
@@ -35,7 +35,7 @@ public class CreateArticleUsecase implements CreateArticlePort {
 	private final ArticleGetServicePort articleGetService;
 	private final ArticleSaveServicePort articleSaveService;
 
-	private final GetCategoryPort getCategoryPort;
+	private final GetCategoryUsecase getCategoryPort;
 
 	private final GetPushSubscriptionPort getPushSubscription;
 	private final ScheduleArticleReminderPort scheduleArticleReminder;

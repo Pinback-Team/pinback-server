@@ -7,7 +7,6 @@ import com.pinback.application.category.dto.command.UpdateCategoryCommand;
 import com.pinback.application.category.dto.command.UpdateCategoryCommandV3;
 import com.pinback.application.category.dto.response.UpdateCategoryResponse;
 import com.pinback.application.category.dto.response.UpdateCategoryResponseV3;
-import com.pinback.application.category.port.in.UpdateCategoryPort;
 import com.pinback.application.category.port.out.CategoryGetServicePort;
 import com.pinback.domain.category.entity.Category;
 import com.pinback.domain.category.exception.CategoryNameLengthOverException;
@@ -18,11 +17,10 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 @Transactional
-public class UpdateCategoryUsecase implements UpdateCategoryPort {
+public class UpdateCategoryUsecase {
 
 	private final CategoryGetServicePort categoryGetService;
 
-	@Override
 	public UpdateCategoryResponse updateCategory(User user, Long categoryId, UpdateCategoryCommand command) {
 		Category category = categoryGetService.getCategoryAndUser(categoryId, user);
 		try {
@@ -34,7 +32,6 @@ public class UpdateCategoryUsecase implements UpdateCategoryPort {
 		return UpdateCategoryResponse.from(category);
 	}
 
-	@Override
 	public UpdateCategoryResponseV3 updateCategoryV3(User user, Long categoryId, UpdateCategoryCommandV3 command) {
 		Category category = categoryGetService.getCategoryAndUser(categoryId, user);
 		try {

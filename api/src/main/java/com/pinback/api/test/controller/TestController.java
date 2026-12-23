@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.pinback.application.test.dto.request.PushTestRequest;
 import com.pinback.application.test.dto.response.CategoriesTestResponse;
-import com.pinback.application.test.port.in.TestPort;
+import com.pinback.application.test.usecase.TestUsecase;
 import com.pinback.domain.user.entity.User;
 import com.pinback.shared.annotation.CurrentUser;
 import com.pinback.shared.dto.ResponseDto;
@@ -24,7 +24,7 @@ import lombok.RequiredArgsConstructor;
 @ConditionalOnProperty(name = "pinback.test-api.enabled", havingValue = "true")
 @RequiredArgsConstructor
 public class TestController {
-	private final TestPort testPort;
+	private final TestUsecase testPort;
 
 	@PostMapping("/push")
 	public ResponseDto<Void> pushTest(@RequestBody PushTestRequest pushTestRequest) {

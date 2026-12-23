@@ -40,7 +40,7 @@ import com.pinback.api.config.filter.JwtAuthenticationFilter;
 import com.pinback.api.test.controller.HealthController;
 import com.pinback.api.test.controller.TestController;
 import com.pinback.application.auth.usecase.AuthUsecase;
-import com.pinback.application.test.port.in.TestPort;
+import com.pinback.application.test.usecase.TestUsecase;
 import com.pinback.infrastructure.jwt.JwtUtil;
 import com.pinback.infrastructure.jwt.exception.InvalidTokenException;
 
@@ -61,7 +61,7 @@ class SecurityConfigTest {
 	@Autowired
 	private RequestMappingHandlerMapping handlerMapping;
 	@MockitoBean
-	private TestPort testPort;
+	private TestUsecase testPort;
 	@MockitoBean
 	private AuthUsecase authUsecase;
 	@MockitoBean

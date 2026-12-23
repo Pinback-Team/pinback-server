@@ -34,7 +34,7 @@ import com.pinback.application.article.dto.response.TodayRemindResponseV2;
 import com.pinback.application.article.dto.response.TodayRemindResponseV3;
 import com.pinback.application.article.port.in.GetArticlePort;
 import com.pinback.application.article.port.out.ArticleGetServicePort;
-import com.pinback.application.category.port.in.GetCategoryPort;
+import com.pinback.application.category.usecase.query.GetCategoryUsecase;
 import com.pinback.application.common.exception.ArticleNotFoundException;
 import com.pinback.application.common.exception.ArticleNotOwnedException;
 import com.pinback.application.common.exception.InvalidReadStatusException;
@@ -50,7 +50,7 @@ import lombok.RequiredArgsConstructor;
 public class GetArticleUsecase implements GetArticlePort {
 
 	private final ArticleGetServicePort articleGetServicePort;
-	private final GetCategoryPort getCategoryPort;
+	private final GetCategoryUsecase getCategoryPort;
 
 	@Override
 	public ArticleDetailResponse getArticleDetail(User user, long articleId) {

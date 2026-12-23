@@ -10,7 +10,6 @@ import com.pinback.application.category.dto.command.CreateCategoryCommand;
 import com.pinback.application.category.dto.command.CreateCategoryCommandV3;
 import com.pinback.application.category.dto.response.CreateCategoryResponse;
 import com.pinback.application.category.dto.response.CreateCategoryResponseV3;
-import com.pinback.application.category.port.in.CreateCategoryPort;
 import com.pinback.application.category.port.out.CategoryColorServicePort;
 import com.pinback.application.category.port.out.CategoryGetServicePort;
 import com.pinback.application.category.port.out.CategorySaveServicePort;
@@ -26,13 +25,12 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 @Transactional
-public class CreateCategoryUsecase implements CreateCategoryPort {
+public class CreateCategoryUsecase {
 
 	private final CategorySaveServicePort categorySaveService;
 	private final CategoryGetServicePort categoryGetService;
 	private final CategoryColorServicePort categoryColorService;
 
-	@Override
 	public CreateCategoryResponse createCategory(User user, CreateCategoryCommand command) {
 		validateCategoryCreation(user, command);
 
@@ -46,7 +44,6 @@ public class CreateCategoryUsecase implements CreateCategoryPort {
 		}
 	}
 
-	@Override
 	public CreateCategoryResponseV3 createCategoryV3(User user, CreateCategoryCommandV3 command) {
 		validateCategoryCreationV3(user, command);
 

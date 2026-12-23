@@ -28,7 +28,7 @@ import com.pinback.application.article.dto.response.ArticlesPageResponse;
 import com.pinback.application.article.dto.response.GetAllArticlesResponse;
 import com.pinback.application.article.dto.response.TodayRemindResponse;
 import com.pinback.application.article.port.out.ArticleGetServicePort;
-import com.pinback.application.category.port.in.GetCategoryPort;
+import com.pinback.application.category.usecase.query.GetCategoryUsecase;
 import com.pinback.application.common.exception.ArticleNotFoundException;
 import com.pinback.application.common.exception.ArticleNotOwnedException;
 import com.pinback.domain.article.entity.Article;
@@ -40,7 +40,7 @@ class GetArticleUsecaseTest extends ApplicationTestBase {
 	@Mock
 	private ArticleGetServicePort articleGetServicePort;
 	@Mock
-	private GetCategoryPort getCategoryPort;
+	private GetCategoryUsecase getCategoryPort;
 
 	@InjectMocks
 	private GetArticleUsecase getArticleUsecase;

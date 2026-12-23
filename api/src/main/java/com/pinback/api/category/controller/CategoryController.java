@@ -15,10 +15,10 @@ import com.pinback.application.category.dto.response.CategoriesForDashboardRespo
 import com.pinback.application.category.dto.response.CategoriesForExtensionResponse;
 import com.pinback.application.category.dto.response.CreateCategoryResponse;
 import com.pinback.application.category.dto.response.UpdateCategoryResponse;
-import com.pinback.application.category.port.in.CreateCategoryPort;
-import com.pinback.application.category.port.in.DeleteCategoryPort;
-import com.pinback.application.category.port.in.GetCategoryPort;
-import com.pinback.application.category.port.in.UpdateCategoryPort;
+import com.pinback.application.category.usecase.command.CreateCategoryUsecase;
+import com.pinback.application.category.usecase.command.DeleteCategoryUsecase;
+import com.pinback.application.category.usecase.command.UpdateCategoryUsecase;
+import com.pinback.application.category.usecase.query.GetCategoryUsecase;
 import com.pinback.domain.user.entity.User;
 import com.pinback.shared.annotation.CurrentUser;
 import com.pinback.shared.dto.ResponseDto;
@@ -35,10 +35,10 @@ import lombok.RequiredArgsConstructor;
 @Tag(name = "Category", description = "카테고리 관리 API")
 public class CategoryController {
 
-	private final CreateCategoryPort createCategoryPort;
-	private final GetCategoryPort getCategoryPort;
-	private final UpdateCategoryPort updateCategoryPort;
-	private final DeleteCategoryPort deleteCategoryPort;
+	private final CreateCategoryUsecase createCategoryPort;
+	private final GetCategoryUsecase getCategoryPort;
+	private final UpdateCategoryUsecase updateCategoryPort;
+	private final DeleteCategoryUsecase deleteCategoryPort;
 
 	@Operation(summary = "카테고리 생성", description = "새로운 카테고리를 생성합니다")
 	@PostMapping

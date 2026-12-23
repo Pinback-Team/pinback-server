@@ -9,7 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.pinback.application.article.dto.command.ArticleUpdateCommand;
 import com.pinback.application.article.port.in.UpdateArticlePort;
 import com.pinback.application.article.port.out.ArticleGetServicePort;
-import com.pinback.application.category.port.in.GetCategoryPort;
+import com.pinback.application.category.usecase.query.GetCategoryUsecase;
 import com.pinback.application.common.exception.MemoLengthLimitException;
 import com.pinback.application.notification.port.in.GetPushSubscriptionPort;
 import com.pinback.application.notification.port.in.ManageArticleReminderPort;
@@ -29,7 +29,7 @@ public class UpdateArticleUsecase implements UpdateArticlePort {
 	private static final long MEMO_LIMIT_LENGTH = 500;
 
 	private final ArticleGetServicePort articleGetService;
-	private final GetCategoryPort getCategoryPort;
+	private final GetCategoryUsecase getCategoryPort;
 	private final ManageArticleReminderPort manageArticleReminderPort;
 
 	private final GetPushSubscriptionPort getPushSubscription;
