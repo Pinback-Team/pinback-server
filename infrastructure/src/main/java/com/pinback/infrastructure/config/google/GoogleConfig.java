@@ -5,7 +5,8 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.web.client.RestClient;
 
 @Configuration
 public class GoogleConfig {
@@ -26,8 +27,10 @@ public class GoogleConfig {
 	private String userInfoUri;
 
 	@Bean
-	public WebClient googleWebClient() {
-		return WebClient.builder().build();
+	public RestClient googleRestClient() {
+		return RestClient.builder()
+			.requestFactory(new JdkClientHttpRequestFactory())
+			.build();
 	}
 
 	@Bean

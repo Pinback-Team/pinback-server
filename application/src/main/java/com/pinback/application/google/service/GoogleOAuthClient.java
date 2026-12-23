@@ -1,11 +1,14 @@
 package com.pinback.application.google.service;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
-import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.client.RestClient;
 
 import com.pinback.application.common.exception.GoogleApiException;
 import com.pinback.application.common.exception.GoogleEmailMissingException;
@@ -19,12 +22,11 @@ import com.pinback.application.google.dto.response.GoogleUserInfoResponse;
 import com.pinback.application.google.port.out.GoogleOAuthPort;
 
 import lombok.extern.slf4j.Slf4j;
-import reactor.core.publisher.Mono;
 
 @Slf4j
 @Service
 public class GoogleOAuthClient implements GoogleOAuthPort {
-	private final WebClient googleWebClient;
+	private final RestClient googleRestClient;
 	private final String googleClientId;
 	private final String googleClientSecret;
 	private final List<String> googleRedirectUris;
@@ -32,13 +34,13 @@ public class GoogleOAuthClient implements GoogleOAuthPort {
 	private final String googleUserInfoUri;
 
 	public GoogleOAuthClient(
-		WebClient googleWebClient,
+		RestClient googleRestClient,
 		@Qualifier("googleClientId") String googleClientId,
 		@Qualifier("googleClientSecret") String googleClientSecret,
 		@Qualifier("googleRedirectUris") List<String> googleRedirectUris,
 		@Qualifier("googleTokenUri") String googleTokenUri,
 		@Qualifier("googleUserInfoUri") String googleUserInfoUri) {
-		this.googleWebClient = googleWebClient;
+		this.googleRestClient = googleRestClient;
 		this.googleClientId = googleClientId;
 		this.googleClientSecret = googleClientSecret;
 		this.googleRedirectUris = googleRedirectUris;
@@ -47,77 +49,33 @@ public class GoogleOAuthClient implements GoogleOAuthPort {
 	}
 
 	@Override
-	public Mono<GoogleUserInfoResponse> fetchUserInfo(String code) {
-
-		return requestAccessToken(code)
-			// 토큰 응답을 UserInfo 요청으로 변환하여 연결
-			.flatMap(tokenResponse -> {
-
-				// Access Token 유효성 검증
-				if (tokenResponse == null || tokenResponse.accessToken() == null) {
-					log.info("tokenResponse: {}", tokenResponse);
-					log.error("Google Access Token 획득 실패: 응답 본문에 토큰이 없습니다. Code: {}", code);
-					return Mono.error(new GoogleTokenMissingException());
-				}
-				// Access Token으로 사용자 정보 요청
-				return getUserInfo(tokenResponse.accessToken());
-			});
+	public GoogleUserInfoResponse fetchUserInfo(String code) {
+		return fetchUserInfoWithRedirectUri(code, googleRedirectUris.getFirst());
 	}
 
 	@Override
-	public Mono<GoogleUserInfoResponse> fetchUserInfoV3(String code, String uri) {
-
-		return requestAccessTokenV3(code, uri)
-			// 토큰 응답을 UserInfo 요청으로 변환하여 연결
-			.flatMap(tokenResponse -> {
-
-				// Access Token 유효성 검증
-				if (tokenResponse == null || tokenResponse.accessToken() == null) {
-					log.info("tokenResponse: {}", tokenResponse);
-					log.error("Google Access Token 획득 실패: 응답 본문에 토큰이 없습니다. Code: {}", code);
-					return Mono.error(new GoogleTokenMissingException());
-				}
-				// Access Token으로 사용자 정보 요청
-				return getUserInfo(tokenResponse.accessToken());
-			});
-	}
-
-	private Mono<GoogleTokenResponse> requestAccessToken(String code) {
-		String firstRedirectUri = googleRedirectUris.getFirst();
-		log.info("redirect: {}", firstRedirectUri);
-		String requestBody = "code=" + code +
-			"&client_id=" + googleClientId +
-			"&client_secret=" + googleClientSecret +
-			"&redirect_uri=" + firstRedirectUri +
-			"&grant_type=authorization_code";
-
-		return googleWebClient.post()
-			.uri(googleTokenUri)
-			.contentType(MediaType.APPLICATION_FORM_URLENCODED)
-			.bodyValue(requestBody)
-			.retrieve()
-			// HTTP 오류 발생 시
-			.onStatus(status -> status.isError(), clientResponse ->
-				clientResponse.bodyToMono(String.class)
-					.flatMap(body -> {
-						String errorLog = String.format(
-							"[GoogleOAuth API 에러] HTTP Status: %s, Detail: %s",
-							clientResponse.statusCode(), body
-						);
-						log.error(errorLog);
-						return Mono.error(new GoogleApiException());
-					})
-			)
-			.bodyToMono(GoogleTokenResponse.class);
-	}
-
-	private Mono<GoogleTokenResponse> requestAccessTokenV3(String code, String uri) {
+	public GoogleUserInfoResponse fetchUserInfoV3(String code, String uri) {
 		if (!googleRedirectUris.contains(uri)) {
 			log.error("허용되지 않은 Redirect URI 요청: {}", uri);
-
-			return Mono.error(new InvalidGoogleUriException());
+			throw new InvalidGoogleUriException();
 		}
+		return fetchUserInfoWithRedirectUri(code, uri);
+	}
 
+	private GoogleUserInfoResponse fetchUserInfoWithRedirectUri(String code, String uri) {
+		GoogleTokenResponse tokenResponse = requestAccessToken(code, uri);
+		if (tokenResponse == null) {
+			return null;
+		}
+		if (tokenResponse.accessToken() == null) {
+			log.info("tokenResponse: {}", tokenResponse);
+			log.error("Google Access Token 획득 실패: 응답 본문에 토큰이 없습니다. Code: {}", code);
+			throw new GoogleTokenMissingException();
+		}
+		return getUserInfo(tokenResponse.accessToken());
+	}
+
+	private GoogleTokenResponse requestAccessToken(String code, String uri) {
 		log.info("redirect: {}", uri);
 		String requestBody = "code=" + code +
 			"&client_id=" + googleClientId +
@@ -125,67 +83,54 @@ public class GoogleOAuthClient implements GoogleOAuthPort {
 			"&redirect_uri=" + uri +
 			"&grant_type=authorization_code";
 
-		return googleWebClient.post()
+		return googleRestClient.post()
 			.uri(googleTokenUri)
 			.contentType(MediaType.APPLICATION_FORM_URLENCODED)
-			.bodyValue(requestBody)
+			.body(requestBody)
 			.retrieve()
-			// HTTP 오류 발생 시
-			.onStatus(status -> status.isError(), clientResponse ->
-				clientResponse.bodyToMono(String.class)
-					.flatMap(body -> {
-						String errorLog = String.format(
-							"[GoogleOAuth API 에러] HTTP Status: %s, Detail: %s",
-							clientResponse.statusCode(), body
-						);
-						log.error(errorLog);
-						return Mono.error(new GoogleApiException());
-					})
-			)
-			.bodyToMono(GoogleTokenResponse.class);
+			.onStatus(HttpStatusCode::isError, googleApiErrorHandler("GoogleOAuth API"))
+			.body(GoogleTokenResponse.class);
 	}
 
-	private Mono<GoogleUserInfoResponse> getUserInfo(String accessToken) {
-		return googleWebClient.get()
+	private GoogleUserInfoResponse getUserInfo(String accessToken) {
+		GoogleApiResponse apiData = googleRestClient.get()
 			.uri(googleUserInfoUri)
-			.header("Authorization", "Bearer " + accessToken)
+			.header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
 			.retrieve()
-			.onStatus(status -> status.isError(), clientResponse ->
-				clientResponse.bodyToMono(String.class)
-					.flatMap(body -> {
-						String errorLog = String.format(
-							"[Google UserInfo API 에러] HTTP Status: %s, Detail: %s",
-							clientResponse.statusCode(), body
-						);
-						log.error(errorLog);
-						return Mono.error(new GoogleApiException());
-					})
-			)
-			.bodyToMono(GoogleApiResponse.class)
-			.map(apiData -> {
-				log.info("Google UserInfo API 전체 응답 데이터: {}", apiData);
-				// 이메일 필드 유효성 검사
-				if (apiData.email() == null || apiData.email().isBlank()) {
-					log.error("Google UserInfo 응답에 이메일 필드가 누락되었습니다.");
-					throw new GoogleEmailMissingException();
-				}
+			.onStatus(HttpStatusCode::isError, googleApiErrorHandler("Google UserInfo API"))
+			.body(GoogleApiResponse.class);
+		if (apiData == null) {
+			return null;
+		}
 
-				// 프로필 필드 유효성 검사
-				if (apiData.picture() == null || apiData.picture().isBlank()) {
-					log.error("Google UserInfo 응답에 프로필 필드가 누락되었습니다.");
-					throw new GoogleProfileImageMissingException();
-				}
+		log.info("Google UserInfo API 전체 응답 데이터: {}", apiData);
+		if (apiData.email() == null || apiData.email().isBlank()) {
+			log.error("Google UserInfo 응답에 이메일 필드가 누락되었습니다.");
+			throw new GoogleEmailMissingException();
+		}
+		if (apiData.picture() == null || apiData.picture().isBlank()) {
+			log.error("Google UserInfo 응답에 프로필 필드가 누락되었습니다.");
+			throw new GoogleProfileImageMissingException();
+		}
 
-				// 이름 필드 유효성 검사
-				String securedName = getSecuredName(apiData);
-				if (securedName.isBlank()) {
-					log.error("Google UserInfo 응답에 이름 필드가 누락되었습니다.");
-					throw new GoogleNameMissingException();
-				}
+		String securedName = getSecuredName(apiData);
+		if (securedName.isBlank()) {
+			log.error("Google UserInfo 응답에 이름 필드가 누락되었습니다.");
+			throw new GoogleNameMissingException();
+		}
+		return GoogleUserInfoResponse.from(apiData.email(), apiData.picture(), securedName);
+	}
 
-				// 최종 DTO로 변환하여 반환
-				return GoogleUserInfoResponse.from(apiData.email(), apiData.picture(), securedName);
-			});
+	private RestClient.ResponseSpec.ErrorHandler googleApiErrorHandler(String apiName) {
+		return (request, response) -> {
+			byte[] body = response.getBody().readAllBytes();
+			// 오류 상태라도 본문이 비어 있으면 빈 결과로 처리한다.
+			if (body.length > 0) {
+				log.error("[{} 에러] HTTP Status: {}, Detail: {}", apiName, response.getStatusCode(),
+					new String(body, StandardCharsets.UTF_8));
+				throw new GoogleApiException();
+			}
+		};
 	}
 
 	private String getSecuredName(GoogleApiResponse apiData) {
@@ -193,18 +138,12 @@ public class GoogleOAuthClient implements GoogleOAuthPort {
 		String familyName = apiData.familyName();
 		String fullName = apiData.name();
 
-		// given + family name
 		if (givenName != null && !givenName.isBlank() && familyName != null && !familyName.isBlank()) {
 			return givenName + " " + familyName;
 		}
-
-		// fullName
 		if (fullName != null && !fullName.isBlank()) {
 			return fullName;
 		}
-
-		// 모든 필드 존재 x
 		return "";
 	}
-
 }

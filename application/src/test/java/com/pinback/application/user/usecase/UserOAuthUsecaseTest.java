@@ -5,7 +5,6 @@ import static org.mockito.Mockito.*;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.time.Duration;
 import java.util.UUID;
 
 import org.junit.jupiter.api.AfterEach;
@@ -15,7 +14,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.web.reactive.function.client.WebClient;
 
 import com.pinback.application.common.exception.GoogleProfileImageMissingException;
 import com.pinback.application.common.exception.S3UploadException;
@@ -27,7 +25,6 @@ class UserOAuthUsecaseTest {
 	private static final String IMAGE_PATH = "/profile";
 	private static final String STORED_URL = "https://storage.example.test/profile.jpg";
 	private static final byte[] IMAGE = {(byte)0x89, 0x50, 0x4e, 0x47};
-	private static final Duration TIMEOUT = Duration.ofSeconds(5);
 
 	private LocalHttpStub http;
 	private S3StorageServicePort storage;
@@ -37,7 +34,7 @@ class UserOAuthUsecaseTest {
 	void setUp() throws IOException {
 		http = new LocalHttpStub();
 		storage = mock(S3StorageServicePort.class);
-		usecase = new UserOAuthUsecase(storage, WebClient.builder().build());
+		usecase = new UserOAuthUsecase(storage, http.restClient());
 	}
 
 	@AfterEach
@@ -53,7 +50,7 @@ class UserOAuthUsecaseTest {
 		stubUpload("image/png");
 
 		// when
-		String result = usecase.saveProfileImage(USER_ID, http.url(IMAGE_PATH)).block(TIMEOUT);
+		String result = usecase.saveProfileImage(USER_ID, http.url(IMAGE_PATH));
 
 		// then
 		assertThat(result).isEqualTo(STORED_URL);
@@ -72,7 +69,7 @@ class UserOAuthUsecaseTest {
 		stubUpload("image/jpeg");
 
 		// when / then
-		assertThat(usecase.saveProfileImage(USER_ID, http.url(IMAGE_PATH)).block(TIMEOUT)).isEqualTo(STORED_URL);
+		assertThat(usecase.saveProfileImage(USER_ID, http.url(IMAGE_PATH))).isEqualTo(STORED_URL);
 		verify(storage).uploadProfileImage(any(InputStream.class), eq((long)IMAGE.length), eq("image/jpeg"), eq(USER_ID));
 	}
 
@@ -110,11 +107,11 @@ class UserOAuthUsecaseTest {
 		assertUploadFailure(http.url(IMAGE_PATH));
 	}
 
-	@DisplayName("이미지 URL이 없으면 구독 전에 프로필 이미지 누락 예외를 던진다")
+	@DisplayName("이미지 URL이 없으면 호출 시 프로필 이미지 누락 예외를 던진다")
 	@ParameterizedTest
 	@NullAndEmptySource
 	@ValueSource(strings = " ")
-	void rejectsMissingUrlBeforeSubscription(String imageUrl) {
+	void rejectsMissingUrlOnCall(String imageUrl) {
 		// when / then
 		assertThatThrownBy(() -> usecase.saveProfileImage(USER_ID, imageUrl))
 			.isExactlyInstanceOf(GoogleProfileImageMissingException.class);
@@ -131,7 +128,7 @@ class UserOAuthUsecaseTest {
 	}
 
 	private void assertUploadFailure(String url) {
-		assertThatThrownBy(() -> usecase.saveProfileImage(USER_ID, url).block(TIMEOUT))
+		assertThatThrownBy(() -> usecase.saveProfileImage(USER_ID, url))
 			.isExactlyInstanceOf(S3UploadException.class);
 		verifyNoInteractions(storage);
 	}

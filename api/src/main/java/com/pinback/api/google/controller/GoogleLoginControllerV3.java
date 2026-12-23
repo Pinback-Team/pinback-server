@@ -15,6 +15,7 @@ import com.pinback.api.google.dto.request.GoogleLoginRequestV3;
 import com.pinback.application.auth.dto.SignUpResponseV3;
 import com.pinback.application.auth.usecase.AuthUsecase;
 import com.pinback.application.google.dto.response.GoogleLoginResponseV3;
+import com.pinback.application.google.dto.response.GoogleUserInfoResponse;
 import com.pinback.application.google.usecase.GoogleUsecase;
 import com.pinback.shared.dto.ResponseDto;
 
@@ -22,8 +23,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import reactor.core.publisher.Mono;
-
 @RestController
 @RequestMapping("/api/v3/auth")
 @RequiredArgsConstructor
@@ -36,27 +35,31 @@ public class GoogleLoginControllerV3 {
 
 	@Operation(summary = "구글 소셜 로그인 V3", description = "구글 소셜 로그인을 진행하며, 응답에 직무 선택 여부를 포함합니다.")
 	@PostMapping("/google")
-	public Mono<ResponseEntity<ResponseDto<GoogleLoginResponseV3>>> googleLogin(
+	public ResponseEntity<ResponseDto<GoogleLoginResponseV3>> googleLogin(
 		@Valid @RequestBody GoogleLoginRequestV3 request
 	) {
-		return googleUsecase.getUserInfoV3(request.toCommand())
-			.flatMap(googleResponse -> {
-				return authUsecase.getInfoAndTokenV3(googleResponse.email(), googleResponse.pictureUrl(),
-						googleResponse.name())
-					.map(loginResponse -> {
-						ResponseCookie cookie = ResponseCookie.from("refreshToken", loginResponse.refreshToken())
-							.httpOnly(true)
-							.secure(true)
-							.path("/")
-							.maxAge(refreshTokenExpirationPeriod / 1000)
-							.sameSite("None")
-							.build();
+		GoogleUserInfoResponse googleResponse = googleUsecase.getUserInfoV3(request.toCommand());
+		if (googleResponse == null) {
+			return ResponseEntity.ok().build();
+		}
 
-						return ResponseEntity.ok()
-							.header(HttpHeaders.SET_COOKIE, cookie.toString())
-							.body(ResponseDto.ok(loginResponse));
-					});
-			});
+		GoogleLoginResponseV3 loginResponse = authUsecase.getInfoAndTokenV3(googleResponse.email(),
+			googleResponse.pictureUrl(), googleResponse.name());
+		if (loginResponse == null) {
+			return ResponseEntity.ok().build();
+		}
+
+		ResponseCookie cookie = ResponseCookie.from("refreshToken", loginResponse.refreshToken())
+			.httpOnly(true)
+			.secure(true)
+			.path("/")
+			.maxAge(refreshTokenExpirationPeriod / 1000)
+			.sameSite("None")
+			.build();
+
+		return ResponseEntity.ok()
+			.header(HttpHeaders.SET_COOKIE, cookie.toString())
+			.body(ResponseDto.ok(loginResponse));
 	}
 
 	@Operation(summary = "신규 회원 온보딩 V3", description = "신규 회원의 기본 정보(직무 포함)를 등록합니다.")

@@ -8,6 +8,9 @@ import java.util.List;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
+import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.web.client.RestClient;
+
 import com.sun.net.httpserver.HttpServer;
 
 public final class LocalHttpStub implements AutoCloseable {
@@ -21,6 +24,12 @@ public final class LocalHttpStub implements AutoCloseable {
 
 	public String url(String path) {
 		return "http://127.0.0.1:" + server.getAddress().getPort() + path;
+	}
+
+	public RestClient restClient() {
+		return RestClient.builder()
+			.requestFactory(new JdkClientHttpRequestFactory())
+			.build();
 	}
 
 	public void respond(String path, int status, String contentType, byte[] body) {
