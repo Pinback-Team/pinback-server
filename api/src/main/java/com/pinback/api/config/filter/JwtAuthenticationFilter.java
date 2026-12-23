@@ -43,7 +43,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 			return;
 		}
 
-		if (!token.startsWith(BEARER_PREFIX) || !StringUtils.hasText(token.substring(BEARER_PREFIX.length()))) {
+		boolean hasBearerScheme = token.regionMatches(true, 0, BEARER_PREFIX, 0, BEARER_PREFIX.length());
+		if (!hasBearerScheme || !StringUtils.hasText(token.substring(BEARER_PREFIX.length()))) {
 			log.warn("유효하지 않은 토큰: {}", token);
 			handleTokenException(response, INVALID_TOKEN.getMessage(), 401, INVALID_TOKEN.getCode());
 			return;

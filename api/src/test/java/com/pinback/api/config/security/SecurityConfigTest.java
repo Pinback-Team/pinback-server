@@ -115,7 +115,7 @@ class SecurityConfigTest {
 
 	@DisplayName("Bearer 형식이 아닌 Authorization 헤더는 INVALID_TOKEN 으로 거부한다")
 	@ParameterizedTest(name = "{0}")
-	@ValueSource(strings = {"x", "Token abc", "bearer abc"})
+	@ValueSource(strings = {"x", "Token abc", "Bearerabc"})
 	void rejectsMalformedAuthorizationHeader(String header) throws Exception {
 		mvc.perform(get(PROTECTED_PATH).header("Authorization", header))
 			.andExpect(status().isUnauthorized())
@@ -143,12 +143,13 @@ class SecurityConfigTest {
 			.andExpect(content().json(INVALID_TOKEN_BODY, JsonCompareMode.STRICT));
 	}
 
-	@DisplayName("유효한 Bearer 토큰이면 인증 후 보호 경로에 접근한다")
-	@Test
-	void acceptsValidBearerToken() throws Exception {
+	@DisplayName("유효한 Bearer 토큰이면 스킴 대소문자와 관계없이 인증 후 보호 경로에 접근한다")
+	@ParameterizedTest(name = "{0}")
+	@ValueSource(strings = {"Bearer", "bearer", "BEARER"})
+	void acceptsValidBearerToken(String scheme) throws Exception {
 		when(jwtUtil.extractId("valid-token")).thenReturn(UUID.randomUUID());
 
-		mvc.perform(get(PROTECTED_PATH).header("Authorization", "Bearer valid-token"))
+		mvc.perform(get(PROTECTED_PATH).header("Authorization", scheme + " valid-token"))
 			.andExpect(status().isNoContent());
 	}
 
