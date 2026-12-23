@@ -11,6 +11,7 @@ import com.pinback.api.google.dto.request.GoogleLoginRequest;
 import com.pinback.application.auth.dto.SignUpResponse;
 import com.pinback.application.auth.usecase.AuthUsecase;
 import com.pinback.application.google.dto.response.GoogleLoginResponse;
+import com.pinback.application.google.dto.response.GoogleUserInfoResponse;
 import com.pinback.application.google.usecase.GoogleUsecase;
 import com.pinback.shared.dto.ResponseDto;
 
@@ -19,8 +20,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import reactor.core.publisher.Mono;
-
 @Slf4j
 @RestController
 @RequestMapping("/api/v2/auth")
@@ -33,17 +32,17 @@ public class GoogleLoginController {
 
 	@Operation(summary = "구글 소셜 로그인", description = "구글을 통한 소셜 로그인을 진행합니다")
 	@PostMapping("/google")
-	public Mono<ResponseDto<GoogleLoginResponse>> googleLogin(
+	public ResponseDto<GoogleLoginResponse> googleLogin(
 		@Valid @RequestBody GoogleLoginRequest request
 	) {
-		return googleUsecase.getUserInfo(request.toCommand())
-			.flatMap(googleResponse -> {
-				return authUsecase.getInfoAndToken(googleResponse.email(), googleResponse.pictureUrl(),
-						googleResponse.name())
-					.map(loginResponse -> {
-						return ResponseDto.ok(loginResponse);
-					});
-			});
+		GoogleUserInfoResponse googleResponse = googleUsecase.getUserInfo(request.toCommand());
+		if (googleResponse == null) {
+			return null;
+		}
+
+		GoogleLoginResponse loginResponse = authUsecase.getInfoAndToken(googleResponse.email(),
+			googleResponse.pictureUrl(), googleResponse.name());
+		return loginResponse == null ? null : ResponseDto.ok(loginResponse);
 	}
 
 	@Operation(summary = "신규 회원 온보딩", description = "신규 회원의 기본 정보를 등록합니다")

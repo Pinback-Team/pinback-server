@@ -5,7 +5,6 @@ import static org.mockito.Mockito.*;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.time.Duration;
 import java.util.UUID;
 
 import org.junit.jupiter.api.AfterEach;
@@ -13,9 +12,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.web.reactive.function.client.WebClient;
 
 import com.pinback.application.common.exception.GoogleProfileImageMissingException;
 import com.pinback.application.common.exception.S3UploadException;
@@ -27,7 +26,6 @@ class UserOAuthUsecaseTest {
 	private static final String IMAGE_PATH = "/profile";
 	private static final String STORED_URL = "https://storage.example.test/profile.jpg";
 	private static final byte[] IMAGE = {(byte)0x89, 0x50, 0x4e, 0x47};
-	private static final Duration TIMEOUT = Duration.ofSeconds(5);
 
 	private LocalHttpStub http;
 	private S3StorageServicePort storage;
@@ -37,7 +35,7 @@ class UserOAuthUsecaseTest {
 	void setUp() throws IOException {
 		http = new LocalHttpStub();
 		storage = mock(S3StorageServicePort.class);
-		usecase = new UserOAuthUsecase(storage, WebClient.builder().build());
+		usecase = new UserOAuthUsecase(storage, http.restClient());
 	}
 
 	@AfterEach
@@ -53,7 +51,7 @@ class UserOAuthUsecaseTest {
 		stubUpload("image/png");
 
 		// when
-		String result = usecase.saveProfileImage(USER_ID, http.url(IMAGE_PATH)).block(TIMEOUT);
+		String result = usecase.saveProfileImage(USER_ID, http.url(IMAGE_PATH));
 
 		// then
 		assertThat(result).isEqualTo(STORED_URL);
@@ -64,6 +62,26 @@ class UserOAuthUsecaseTest {
 		verify(storage).uploadProfileImage(any(InputStream.class), eq((long)IMAGE.length), eq("image/png"), eq(USER_ID));
 	}
 
+	@DisplayName("이미지가 256KB이면 업로드하고, 256KB를 넘으면 업로드하지 않고 S3 업로드 예외를 반환한다")
+	@ParameterizedTest(name = "{0}바이트, 업로드={1}")
+	@CsvSource({"262144, true", "262145, false"})
+	void limitsImageSizeTo256Kb(int size, boolean uploaded) {
+		// given
+		http.respond(IMAGE_PATH, 200, "image/png", new byte[size]);
+		when(storage.uploadProfileImage(any(InputStream.class), eq((long)size), eq("image/png"), eq(USER_ID)))
+			.thenReturn(STORED_URL);
+
+		// when / then
+		if (uploaded) {
+			assertThat(usecase.saveProfileImage(USER_ID, http.url(IMAGE_PATH))).isEqualTo(STORED_URL);
+			verify(storage).uploadProfileImage(any(InputStream.class), eq((long)size), eq("image/png"), eq(USER_ID));
+		} else {
+			assertThatThrownBy(() -> usecase.saveProfileImage(USER_ID, http.url(IMAGE_PATH)))
+				.isExactlyInstanceOf(S3UploadException.class);
+			verifyNoInteractions(storage);
+		}
+	}
+
 	@DisplayName("다운로드 응답에 Content-Type이 없으면 image/jpeg로 업로드한다")
 	@Test
 	void usesJpegWhenContentTypeIsMissing() {
@@ -72,7 +90,7 @@ class UserOAuthUsecaseTest {
 		stubUpload("image/jpeg");
 
 		// when / then
-		assertThat(usecase.saveProfileImage(USER_ID, http.url(IMAGE_PATH)).block(TIMEOUT)).isEqualTo(STORED_URL);
+		assertThat(usecase.saveProfileImage(USER_ID, http.url(IMAGE_PATH))).isEqualTo(STORED_URL);
 		verify(storage).uploadProfileImage(any(InputStream.class), eq((long)IMAGE.length), eq("image/jpeg"), eq(USER_ID));
 	}
 
@@ -110,11 +128,11 @@ class UserOAuthUsecaseTest {
 		assertUploadFailure(http.url(IMAGE_PATH));
 	}
 
-	@DisplayName("이미지 URL이 없으면 구독 전에 프로필 이미지 누락 예외를 던진다")
+	@DisplayName("이미지 URL이 없으면 호출 시 프로필 이미지 누락 예외를 던진다")
 	@ParameterizedTest
 	@NullAndEmptySource
 	@ValueSource(strings = " ")
-	void rejectsMissingUrlBeforeSubscription(String imageUrl) {
+	void rejectsMissingUrlOnCall(String imageUrl) {
 		// when / then
 		assertThatThrownBy(() -> usecase.saveProfileImage(USER_ID, imageUrl))
 			.isExactlyInstanceOf(GoogleProfileImageMissingException.class);
@@ -131,7 +149,7 @@ class UserOAuthUsecaseTest {
 	}
 
 	private void assertUploadFailure(String url) {
-		assertThatThrownBy(() -> usecase.saveProfileImage(USER_ID, url).block(TIMEOUT))
+		assertThatThrownBy(() -> usecase.saveProfileImage(USER_ID, url))
 			.isExactlyInstanceOf(S3UploadException.class);
 		verifyNoInteractions(storage);
 	}

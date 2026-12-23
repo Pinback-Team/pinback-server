@@ -40,8 +40,6 @@ import com.pinback.application.google.dto.response.GoogleLoginResponseV3;
 import com.pinback.application.google.dto.response.GoogleUserInfoResponse;
 import com.pinback.application.google.usecase.GoogleUsecase;
 
-import reactor.core.publisher.Mono;
-
 @SpringJUnitWebConfig(GoogleLoginControllerTest.MvcConfig.class)
 @TestPropertySource(properties = "jwt.refreshExpirationPeriod=90500")
 class GoogleLoginControllerTest {
@@ -73,9 +71,9 @@ class GoogleLoginControllerTest {
 	@Test
 	void v2ReturnsLoggedInResponse() throws Exception {
 		// given
-		givenGoogleInfo(Version.V2, Mono.just(GOOGLE_INFO));
+		givenGoogleInfo(Version.V2, GOOGLE_INFO);
 		when(authUsecase.getInfoAndToken(EMAIL, PICTURE_URL, NAME))
-			.thenReturn(Mono.just(GoogleLoginResponse.loggedIn(USER_ID, EMAIL, ACCESS_TOKEN)));
+			.thenReturn(GoogleLoginResponse.loggedIn(USER_ID, EMAIL, ACCESS_TOKEN));
 
 		// when / then
 		postLogin(Version.V2)
@@ -93,9 +91,9 @@ class GoogleLoginControllerTest {
 	@Test
 	void v2ReturnsTemporaryLoginResponse() throws Exception {
 		// given
-		givenGoogleInfo(Version.V2, Mono.just(GOOGLE_INFO));
+		givenGoogleInfo(Version.V2, GOOGLE_INFO);
 		when(authUsecase.getInfoAndToken(EMAIL, PICTURE_URL, NAME))
-			.thenReturn(Mono.just(GoogleLoginResponse.tempLogin(USER_ID, EMAIL)));
+			.thenReturn(GoogleLoginResponse.tempLogin(USER_ID, EMAIL));
 
 		// when / then
 		postLogin(Version.V2)
@@ -112,9 +110,9 @@ class GoogleLoginControllerTest {
 	@Test
 	void v3ReturnsLoggedInResponseWithRefreshCookie() throws Exception {
 		// given
-		givenGoogleInfo(Version.V3, Mono.just(GOOGLE_INFO));
-		when(authUsecase.getInfoAndTokenV3(EMAIL, PICTURE_URL, NAME)).thenReturn(Mono.just(
-			GoogleLoginResponseV3.loggedIn(true, "개발", USER_ID, EMAIL, ACCESS_TOKEN, REFRESH_TOKEN)));
+		givenGoogleInfo(Version.V3, GOOGLE_INFO);
+		when(authUsecase.getInfoAndTokenV3(EMAIL, PICTURE_URL, NAME)).thenReturn(
+			GoogleLoginResponseV3.loggedIn(true, "개발", USER_ID, EMAIL, ACCESS_TOKEN, REFRESH_TOKEN));
 
 		// when / then
 		postLogin(Version.V3)
@@ -133,9 +131,9 @@ class GoogleLoginControllerTest {
 	@Test
 	void v3ReturnsTemporaryLoginResponseWithEmptyRefreshCookie() throws Exception {
 		// given
-		givenGoogleInfo(Version.V3, Mono.just(GOOGLE_INFO));
+		givenGoogleInfo(Version.V3, GOOGLE_INFO);
 		when(authUsecase.getInfoAndTokenV3(EMAIL, PICTURE_URL, NAME))
-			.thenReturn(Mono.just(GoogleLoginResponseV3.tempLogin(USER_ID, EMAIL)));
+			.thenReturn(GoogleLoginResponseV3.tempLogin(USER_ID, EMAIL));
 
 		// when / then
 		postLogin(Version.V3)
@@ -153,7 +151,7 @@ class GoogleLoginControllerTest {
 	@EnumSource(Version.class)
 	void returnsGoogleApiError(Version version) throws Exception {
 		// given
-		givenGoogleInfo(version, Mono.error(new GoogleApiException()));
+		givenGoogleError(version, new GoogleApiException());
 
 		// when / then
 		postLogin(version)
@@ -169,7 +167,7 @@ class GoogleLoginControllerTest {
 	@Test
 	void v3ReturnsInvalidRedirectUriError() throws Exception {
 		// given
-		givenGoogleInfo(Version.V3, Mono.error(new InvalidGoogleUriException()));
+		givenGoogleError(Version.V3, new InvalidGoogleUriException());
 
 		// when / then
 		postLogin(Version.V3)
@@ -186,7 +184,7 @@ class GoogleLoginControllerTest {
 	@EnumSource(Version.class)
 	void returnsEmptyOkWhenGoogleInfoIsEmpty(Version version) throws Exception {
 		// given
-		givenGoogleInfo(version, Mono.empty());
+		givenGoogleInfo(version, null);
 
 		// when / then
 		postLogin(version)
@@ -196,7 +194,7 @@ class GoogleLoginControllerTest {
 		verifyNoInteractions(authUsecase);
 	}
 
-	@DisplayName("필수 요청 필드가 없으면 비동기 로그인 전에 400 오류 JSON을 반환한다")
+	@DisplayName("필수 요청 필드가 없으면 로그인 호출 전에 400 오류 JSON을 반환한다")
 	@ParameterizedTest(name = "{0}")
 	@CsvSource({
 		"V2, {}, 인가 코드(code)는 비어있을 수 없습니다.",
@@ -215,17 +213,23 @@ class GoogleLoginControllerTest {
 	}
 
 	private ResultActions postLogin(Version version) throws Exception {
-		var pending = mvc.perform(post(version.path).contentType(MediaType.APPLICATION_JSON).content(version.body))
-			.andExpect(request().asyncStarted())
-			.andReturn();
-		return mvc.perform(asyncDispatch(pending));
+		return mvc.perform(post(version.path).contentType(MediaType.APPLICATION_JSON).content(version.body))
+			.andExpect(request().asyncNotStarted());
 	}
 
-	private void givenGoogleInfo(Version version, Mono<GoogleUserInfoResponse> result) {
+	private void givenGoogleInfo(Version version, GoogleUserInfoResponse result) {
 		if (version == Version.V2) {
 			when(googleUsecase.getUserInfo(new GoogleLoginCommand(CODE))).thenReturn(result);
 		} else {
 			when(googleUsecase.getUserInfoV3(new GoogleLoginCommandV3(CODE, REDIRECT_URI))).thenReturn(result);
+		}
+	}
+
+	private void givenGoogleError(Version version, RuntimeException failure) {
+		if (version == Version.V2) {
+			when(googleUsecase.getUserInfo(new GoogleLoginCommand(CODE))).thenThrow(failure);
+		} else {
+			when(googleUsecase.getUserInfoV3(new GoogleLoginCommandV3(CODE, REDIRECT_URI))).thenThrow(failure);
 		}
 	}
 

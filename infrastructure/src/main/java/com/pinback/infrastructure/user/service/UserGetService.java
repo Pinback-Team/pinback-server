@@ -11,7 +11,6 @@ import com.pinback.domain.user.entity.User;
 import com.pinback.infrastructure.user.repository.UserRepository;
 
 import lombok.RequiredArgsConstructor;
-import reactor.core.publisher.Mono;
 
 @Service
 @RequiredArgsConstructor
@@ -31,7 +30,7 @@ public class UserGetService implements UserGetServicePort {
 	}
 
 	@Override
-	public Mono<User> findUserByEmail(String email) {
-		return Mono.justOrEmpty(userRepository.findByEmail(email));
+	public User findUserByEmail(String email) {
+		return userRepository.findByEmail(email).orElse(null);
 	}
 }

@@ -4,7 +4,6 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.*;
 
 import java.io.IOException;
-import java.time.Duration;
 import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
@@ -15,7 +14,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.http.MediaType;
-import org.springframework.web.reactive.function.client.WebClient;
 
 import com.pinback.application.common.exception.GoogleApiException;
 import com.pinback.application.common.exception.GoogleEmailMissingException;
@@ -26,10 +24,7 @@ import com.pinback.application.common.exception.InvalidGoogleUriException;
 import com.pinback.application.fixture.LocalHttpStub;
 import com.pinback.application.google.dto.response.GoogleUserInfoResponse;
 
-import reactor.core.publisher.Mono;
-
 class GoogleOAuthClientTest {
-	private static final Duration TIMEOUT = Duration.ofSeconds(5);
 	private static final String TOKEN = """
 		{"access_token":"google-access","expires_in":3599,"token_type":"Bearer"}
 		""";
@@ -44,7 +39,7 @@ class GoogleOAuthClientTest {
 	@BeforeEach
 	void setUp() throws IOException {
 		http = new LocalHttpStub();
-		client = new GoogleOAuthClient(WebClient.builder().build(), "test-client", "test-secret",
+		client = new GoogleOAuthClient(http.restClient(), "test-client", "test-secret",
 			List.of(Version.V2.redirectUri, Version.V3.redirectUri), http.url("/token"), http.url("/userinfo"));
 	}
 
@@ -62,7 +57,7 @@ class GoogleOAuthClientTest {
 		respondJson("/userinfo", 200, USER_INFO);
 
 		// when
-		GoogleUserInfoResponse result = fetch(version).block(TIMEOUT);
+		GoogleUserInfoResponse result = fetch(version);
 
 		// then
 		assertThat(result).isEqualTo(new GoogleUserInfoResponse(
@@ -91,7 +86,7 @@ class GoogleOAuthClientTest {
 			""");
 
 		// when / then
-		assertThatThrownBy(() -> fetch(version).block(TIMEOUT)).isExactlyInstanceOf(GoogleTokenMissingException.class);
+		assertThatThrownBy(() -> fetch(version)).isExactlyInstanceOf(GoogleTokenMissingException.class);
 		assertThat(http.requests()).extracting(LocalHttpStub.Request::path).containsExactly("/token");
 	}
 
@@ -106,7 +101,7 @@ class GoogleOAuthClientTest {
 		respondJson("/userinfo", 200, USER_INFO);
 
 		// when / then
-		assertThat(fetch(version).block(TIMEOUT)).isEqualTo(new GoogleUserInfoResponse(
+		assertThat(fetch(version)).isEqualTo(new GoogleUserInfoResponse(
 			"reader@example.test", "https://images.example.test/profile", "Given Family"));
 		assertRequestedEndpoints("/userinfo");
 	}
@@ -125,7 +120,7 @@ class GoogleOAuthClientTest {
 			""");
 
 		// when / then
-		assertThatThrownBy(() -> fetch(version).block(TIMEOUT)).isExactlyInstanceOf(GoogleApiException.class);
+		assertThatThrownBy(() -> fetch(version)).isExactlyInstanceOf(GoogleApiException.class);
 		assertRequestedEndpoints(path);
 	}
 
@@ -141,7 +136,7 @@ class GoogleOAuthClientTest {
 		respondJson(path, status, "");
 
 		// when / then
-		assertThat(fetch(version).block(TIMEOUT)).isNull();
+		assertThat(fetch(version)).isNull();
 		assertRequestedEndpoints(path);
 	}
 
@@ -152,7 +147,7 @@ class GoogleOAuthClientTest {
 		String unregisteredUri = "https://unregistered.example.test/callback";
 
 		// when / then
-		assertThatThrownBy(() -> client.fetchUserInfoV3("test-code", unregisteredUri).block(TIMEOUT))
+		assertThatThrownBy(() -> client.fetchUserInfoV3("test-code", unregisteredUri))
 			.isExactlyInstanceOf(InvalidGoogleUriException.class);
 		assertThat(http.requests()).isEmpty();
 	}
@@ -165,7 +160,7 @@ class GoogleOAuthClientTest {
 		respondJson("/userinfo", 200, USER_INFO.replace("\"Family\"", "\" \""));
 
 		// when / then
-		assertThat(fetch(Version.V2).block(TIMEOUT)).isEqualTo(new GoogleUserInfoResponse(
+		assertThat(fetch(Version.V2)).isEqualTo(new GoogleUserInfoResponse(
 			"reader@example.test", "https://images.example.test/profile", "Fallback Name"));
 	}
 
@@ -178,7 +173,7 @@ class GoogleOAuthClientTest {
 		respondJson("/userinfo", 200, missing.body);
 
 		// when / then
-		assertThatThrownBy(() -> fetch(Version.V2).block(TIMEOUT)).isExactlyInstanceOf(missing.exceptionType);
+		assertThatThrownBy(() -> fetch(Version.V2)).isExactlyInstanceOf(missing.exceptionType);
 	}
 
 	private void assertRequestedEndpoints(String lastPath) {
@@ -193,7 +188,7 @@ class GoogleOAuthClientTest {
 		http.respond(path, status, MediaType.APPLICATION_JSON_VALUE, body.getBytes(UTF_8));
 	}
 
-	private Mono<GoogleUserInfoResponse> fetch(Version version) {
+	private GoogleUserInfoResponse fetch(Version version) {
 		return version == Version.V2 ? client.fetchUserInfo("test-code")
 			: client.fetchUserInfoV3("test-code", version.redirectUri);
 	}

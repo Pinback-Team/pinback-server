@@ -3,7 +3,6 @@ package com.pinback.application.auth.usecase;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-import java.time.Duration;
 import java.time.LocalTime;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -31,11 +30,8 @@ import com.pinback.application.user.port.out.UserValidateServicePort;
 import com.pinback.application.user.usecase.UserOAuthUsecase;
 import com.pinback.domain.user.entity.User;
 
-import reactor.core.publisher.Mono;
-
 @ExtendWith(MockitoExtension.class)
 class AuthUsecaseGoogleLoginTest {
-	private static final Duration TIMEOUT = Duration.ofSeconds(5);
 	private static final UUID USER_ID = UUID.fromString("11111111-1111-4111-8111-111111111111");
 	private static final String EMAIL = "reader@example.test";
 	private static final String PICTURE_URL = "https://images.example.test/profile";
@@ -71,7 +67,7 @@ class AuthUsecaseGoogleLoginTest {
 	void logsInOnboardedUser() {
 		// given
 		User existing = user(LocalTime.of(9, 0), "IMAGE1", EXISTING_NAME, EXISTING_GOOGLE_IMAGE);
-		when(userGetServicePort.findUserByEmail(EMAIL)).thenReturn(Mono.just(existing));
+		when(userGetServicePort.findUserByEmail(EMAIL)).thenReturn(existing);
 		when(jwtProvider.createAccessToken(USER_ID)).thenReturn(ACCESS_TOKEN);
 
 		// when / then
@@ -87,7 +83,7 @@ class AuthUsecaseGoogleLoginTest {
 		// given
 		User existing = user(hasReminder ? LocalTime.of(9, 0) : null, hasProfile ? "IMAGE1" : null,
 			EXISTING_NAME, EXISTING_GOOGLE_IMAGE);
-		when(userGetServicePort.findUserByEmail(EMAIL)).thenReturn(Mono.just(existing));
+		when(userGetServicePort.findUserByEmail(EMAIL)).thenReturn(existing);
 
 		// when / then
 		assertThat(logIn()).isEqualTo(new GoogleLoginResponse(false, USER_ID, EMAIL, null));
@@ -101,23 +97,27 @@ class AuthUsecaseGoogleLoginTest {
 		// given
 		User existing = user(LocalTime.of(9, 0), "IMAGE1", missingName ? null : EXISTING_NAME,
 			missingImage ? null : EXISTING_GOOGLE_IMAGE);
-		when(userGetServicePort.findUserByEmail(EMAIL)).thenReturn(Mono.just(existing));
+		when(userGetServicePort.findUserByEmail(EMAIL)).thenReturn(existing);
 		if (missingImage) {
-			when(userOAuthUsecase.saveProfileImage(USER_ID, PICTURE_URL)).thenReturn(Mono.just(STORED_IMAGE));
+			when(userOAuthUsecase.saveProfileImage(USER_ID, PICTURE_URL)).thenReturn(STORED_IMAGE);
 		}
-		AtomicBoolean updateSubscribed = new AtomicBoolean(false);
-		when(userUpdateServicePort.updateUser(existing)).thenReturn(Mono.fromSupplier(() -> {
+		AtomicBoolean updateResultUsed = new AtomicBoolean(false);
+		when(userUpdateServicePort.updateUser(existing)).thenAnswer(invocation -> {
 			assertThat(existing.getUsername()).isEqualTo(missingName ? GOOGLE_NAME : EXISTING_NAME);
 			assertThat(existing.getGoogleProfileImage()).isEqualTo(missingImage ? STORED_IMAGE : EXISTING_GOOGLE_IMAGE);
 			assertThat(existing.getProfileImage()).isEqualTo("IMAGE1");
-			updateSubscribed.set(true);
-			return existing;
-		}));
+			User updated = spy(existing);
+			doAnswer(getEmail -> {
+				updateResultUsed.set(true);
+				return getEmail.callRealMethod();
+			}).when(updated).getEmail();
+			return updated;
+		});
 		when(jwtProvider.createAccessToken(USER_ID)).thenReturn(ACCESS_TOKEN);
 
 		// when / then
 		assertThat(logIn()).isEqualTo(new GoogleLoginResponse(true, USER_ID, EMAIL, ACCESS_TOKEN));
-		assertThat(updateSubscribed).isTrue();
+		assertThat(updateResultUsed).isTrue();
 		InOrder order = inOrder(userOAuthUsecase, userUpdateServicePort, jwtProvider);
 		if (missingImage) {
 			order.verify(userOAuthUsecase).saveProfileImage(USER_ID, PICTURE_URL);
@@ -134,10 +134,10 @@ class AuthUsecaseGoogleLoginTest {
 	void skipsUpdateWhenGoogleInfoIsUnavailable() {
 		// given
 		User existing = user(null, null, null, null);
-		when(userGetServicePort.findUserByEmail(EMAIL)).thenReturn(Mono.just(existing));
+		when(userGetServicePort.findUserByEmail(EMAIL)).thenReturn(existing);
 
 		// when / then
-		assertThat(usecase.getInfoAndToken(EMAIL, null, null).block(TIMEOUT))
+		assertThat(usecase.getInfoAndToken(EMAIL, null, null))
 			.isEqualTo(new GoogleLoginResponse(false, USER_ID, EMAIL, null));
 		verifyNoInteractions(jwtProvider, userSaveServicePort, userUpdateServicePort, userOAuthUsecase);
 	}
@@ -147,18 +147,18 @@ class AuthUsecaseGoogleLoginTest {
 	void savesNewUserWithProfileImage() {
 		// given
 		User saved = stubNewUser();
-		when(userOAuthUsecase.saveProfileImage(USER_ID, PICTURE_URL)).thenReturn(Mono.just(STORED_IMAGE));
-		AtomicBoolean updateSubscribed = new AtomicBoolean(false);
-		when(userUpdateServicePort.updateUser(saved)).thenAnswer(invocation -> Mono.fromSupplier(() -> {
+		when(userOAuthUsecase.saveProfileImage(USER_ID, PICTURE_URL)).thenReturn(STORED_IMAGE);
+		AtomicBoolean updateCalled = new AtomicBoolean(false);
+		when(userUpdateServicePort.updateUser(saved)).thenAnswer(invocation -> {
 			assertThat(saved.getGoogleProfileImage()).isEqualTo(STORED_IMAGE);
 			assertThat(saved.getProfileImage()).isNull();
-			updateSubscribed.set(true);
+			updateCalled.set(true);
 			return saved;
-		}));
+		});
 
 		// when / then
 		assertThat(logIn()).isEqualTo(new GoogleLoginResponse(false, USER_ID, EMAIL, null));
-		assertThat(updateSubscribed).isTrue();
+		assertThat(updateCalled).isTrue();
 		InOrder order = inOrder(userGetServicePort, userSaveServicePort, userOAuthUsecase, userUpdateServicePort);
 		order.verify(userGetServicePort).findUserByEmail(EMAIL);
 		order.verify(userSaveServicePort).saveUser(any(User.class));
@@ -173,7 +173,7 @@ class AuthUsecaseGoogleLoginTest {
 		// given
 		User saved = stubNewUser();
 		S3UploadException failure = new S3UploadException();
-		when(userOAuthUsecase.saveProfileImage(USER_ID, PICTURE_URL)).thenReturn(Mono.error(failure));
+		when(userOAuthUsecase.saveProfileImage(USER_ID, PICTURE_URL)).thenThrow(failure);
 
 		// when / then
 		assertThatThrownBy(this::logIn).isSameAs(failure);
@@ -189,7 +189,7 @@ class AuthUsecaseGoogleLoginTest {
 	void temporarilyLogsInNewUserWhenImageSaveIsEmpty() {
 		// given
 		User saved = stubNewUser();
-		when(userOAuthUsecase.saveProfileImage(USER_ID, PICTURE_URL)).thenReturn(Mono.empty());
+		when(userOAuthUsecase.saveProfileImage(USER_ID, PICTURE_URL)).thenReturn(null);
 
 		// when / then
 		assertThat(logIn()).isEqualTo(new GoogleLoginResponse(false, USER_ID, EMAIL, null));
@@ -198,12 +198,12 @@ class AuthUsecaseGoogleLoginTest {
 	}
 
 	private GoogleLoginResponse logIn() {
-		return usecase.getInfoAndToken(EMAIL, PICTURE_URL, GOOGLE_NAME).block(TIMEOUT);
+		return usecase.getInfoAndToken(EMAIL, PICTURE_URL, GOOGLE_NAME);
 	}
 
 	private User stubNewUser() {
 		User saved = user(null, null, GOOGLE_NAME, null);
-		when(userGetServicePort.findUserByEmail(EMAIL)).thenReturn(Mono.empty());
+		when(userGetServicePort.findUserByEmail(EMAIL)).thenReturn(null);
 		when(userSaveServicePort.saveUser(any(User.class))).thenAnswer(invocation -> {
 			User temp = invocation.getArgument(0);
 			assertThat(temp.getId()).isNull();
@@ -212,7 +212,7 @@ class AuthUsecaseGoogleLoginTest {
 			assertThat(temp.getRemindDefault()).isNull();
 			assertThat(temp.getProfileImage()).isNull();
 			assertThat(temp.getGoogleProfileImage()).isNull();
-			return Mono.just(saved);
+			return saved;
 		});
 		return saved;
 	}
