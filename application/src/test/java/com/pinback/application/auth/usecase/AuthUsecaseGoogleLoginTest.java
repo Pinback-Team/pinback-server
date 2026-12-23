@@ -6,6 +6,7 @@ import static org.mockito.Mockito.*;
 import java.time.Duration;
 import java.time.LocalTime;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -104,16 +105,19 @@ class AuthUsecaseGoogleLoginTest {
 		if (missingImage) {
 			when(userOAuthUsecase.saveProfileImage(USER_ID, PICTURE_URL)).thenReturn(Mono.just(STORED_IMAGE));
 		}
+		AtomicBoolean updateSubscribed = new AtomicBoolean(false);
 		when(userUpdateServicePort.updateUser(existing)).thenReturn(Mono.fromSupplier(() -> {
 			assertThat(existing.getUsername()).isEqualTo(missingName ? GOOGLE_NAME : EXISTING_NAME);
 			assertThat(existing.getGoogleProfileImage()).isEqualTo(missingImage ? STORED_IMAGE : EXISTING_GOOGLE_IMAGE);
 			assertThat(existing.getProfileImage()).isEqualTo("IMAGE1");
+			updateSubscribed.set(true);
 			return existing;
 		}));
 		when(jwtProvider.createAccessToken(USER_ID)).thenReturn(ACCESS_TOKEN);
 
 		// when / then
 		assertThat(logIn()).isEqualTo(new GoogleLoginResponse(true, USER_ID, EMAIL, ACCESS_TOKEN));
+		assertThat(updateSubscribed).isTrue();
 		InOrder order = inOrder(userOAuthUsecase, userUpdateServicePort, jwtProvider);
 		if (missingImage) {
 			order.verify(userOAuthUsecase).saveProfileImage(USER_ID, PICTURE_URL);
@@ -144,14 +148,17 @@ class AuthUsecaseGoogleLoginTest {
 		// given
 		User saved = stubNewUser();
 		when(userOAuthUsecase.saveProfileImage(USER_ID, PICTURE_URL)).thenReturn(Mono.just(STORED_IMAGE));
-		when(userUpdateServicePort.updateUser(saved)).thenAnswer(invocation -> {
+		AtomicBoolean updateSubscribed = new AtomicBoolean(false);
+		when(userUpdateServicePort.updateUser(saved)).thenAnswer(invocation -> Mono.fromSupplier(() -> {
 			assertThat(saved.getGoogleProfileImage()).isEqualTo(STORED_IMAGE);
 			assertThat(saved.getProfileImage()).isNull();
-			return Mono.just(saved);
-		});
+			updateSubscribed.set(true);
+			return saved;
+		}));
 
 		// when / then
 		assertThat(logIn()).isEqualTo(new GoogleLoginResponse(false, USER_ID, EMAIL, null));
+		assertThat(updateSubscribed).isTrue();
 		InOrder order = inOrder(userGetServicePort, userSaveServicePort, userOAuthUsecase, userUpdateServicePort);
 		order.verify(userGetServicePort).findUserByEmail(EMAIL);
 		order.verify(userSaveServicePort).saveUser(any(User.class));
