@@ -14,7 +14,8 @@ dependencies {
     // Test용 H2 데이터베이스
     testImplementation 'com.h2database:h2'
 
-    implementation 'org.springframework.boot:spring-boot-starter-webclient'
+    implementation 'org.springframework:spring-web'
+    implementation 'tools.jackson.core:jackson-databind'
 
     annotationProcessor 'org.springframework.boot:spring-boot-configuration-processor'
 
