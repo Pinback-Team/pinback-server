@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.mock.env.MockEnvironment;
 
-import com.pinback.application.test.port.in.TestPort;
+import com.pinback.application.test.usecase.TestUsecase;
 
 class TestControllerRegistrationTest {
 
@@ -17,7 +17,7 @@ class TestControllerRegistrationTest {
 	void notRegisteredByDefault() {
 		try (var context = new AnnotationConfigApplicationContext()) {
 			context.setEnvironment(new MockEnvironment());
-			context.registerBean(TestPort.class, () -> mock(TestPort.class));
+			context.registerBean(TestUsecase.class, () -> mock(TestUsecase.class));
 			context.register(HealthController.class, TestController.class);
 			context.refresh();
 

@@ -10,7 +10,7 @@ import com.pinback.api.user.dto.request.UpdateUserJobRequest;
 import com.pinback.application.user.dto.response.UserHasJobInfoResponse;
 import com.pinback.application.user.dto.response.UserJobInfoResponse;
 import com.pinback.application.user.dto.response.UserPropertyResponse;
-import com.pinback.application.user.port.in.UserManagementPort;
+import com.pinback.application.user.usecase.UserManagementUsecase;
 import com.pinback.domain.user.entity.User;
 import com.pinback.shared.annotation.CurrentUser;
 import com.pinback.shared.dto.ResponseDto;
@@ -25,7 +25,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 @Tag(name = "User V3", description = "사용자 관리 API V3")
 public class UserControllerV3 {
-	private final UserManagementPort userManagementPort;
+	private final UserManagementUsecase userManagementPort;
 
 	@PatchMapping("/job")
 	public ResponseDto<UserJobInfoResponse> updateUserJob(

@@ -5,7 +5,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.pinback.application.constant.dto.response.JobsResponse;
-import com.pinback.application.constant.port.in.ConstantManagementPort;
+import com.pinback.application.constant.usecase.command.ConstantManagementUsecase;
 import com.pinback.shared.dto.ResponseDto;
 
 import lombok.RequiredArgsConstructor;
@@ -14,7 +14,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 @RequestMapping("/api/v3/enums")
 public class ConstantController {
-	private final ConstantManagementPort constantManagementPort;
+	private final ConstantManagementUsecase constantManagementPort;
 
 	@GetMapping("/jobs")
 	public ResponseDto<JobsResponse> getJobs() {

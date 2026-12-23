@@ -17,7 +17,7 @@ import com.pinback.application.article.dto.response.ReadArticleResponse;
 import com.pinback.application.article.port.out.ArticleGetServicePort;
 import com.pinback.application.common.exception.ArticleNotFoundException;
 import com.pinback.application.common.exception.ArticleNotOwnedException;
-import com.pinback.application.user.port.in.ManageAcornPort;
+import com.pinback.application.user.usecase.command.ManageAcornUsecase;
 import com.pinback.domain.article.entity.Article;
 import com.pinback.domain.category.entity.Category;
 import com.pinback.domain.user.entity.User;
@@ -27,7 +27,7 @@ class UpdateArticleStatusUsecaseTest extends ApplicationTestBase {
 	@Mock
 	private ArticleGetServicePort articleGetService;
 	@Mock
-	private ManageAcornPort manageAcornPort;
+	private ManageAcornUsecase manageAcornPort;
 
 	@InjectMocks
 	private UpdateArticleStatusUsecase updateArticleStatusUsecase;

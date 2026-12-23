@@ -6,7 +6,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.pinback.application.user.dto.response.UserGoogleProfileResponse;
 import com.pinback.application.user.dto.response.UserProfileInfoResponse;
-import com.pinback.application.user.port.in.UserManagementPort;
+import com.pinback.application.user.usecase.UserManagementUsecase;
 import com.pinback.domain.user.entity.User;
 import com.pinback.shared.annotation.CurrentUser;
 import com.pinback.shared.dto.ResponseDto;
@@ -20,7 +20,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 @Tag(name = "UserV2", description = "사용자 관리 API V2")
 public class UserControllerV2 {
-	private final UserManagementPort userManagementPort;
+	private final UserManagementUsecase userManagementPort;
 
 	@GetMapping("/me")
 	public ResponseDto<UserProfileInfoResponse> getUserProfileInfo(

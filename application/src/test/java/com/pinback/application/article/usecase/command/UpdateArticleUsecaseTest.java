@@ -17,7 +17,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import com.pinback.application.ApplicationTestBase;
 import com.pinback.application.article.dto.command.ArticleUpdateCommand;
 import com.pinback.application.article.port.out.ArticleGetServicePort;
-import com.pinback.application.category.port.in.GetCategoryPort;
+import com.pinback.application.category.usecase.query.GetCategoryUsecase;
 import com.pinback.application.common.exception.MemoLengthLimitException;
 import com.pinback.application.notification.port.in.GetPushSubscriptionPort;
 import com.pinback.application.notification.port.in.ManageArticleReminderPort;
@@ -31,7 +31,7 @@ class UpdateArticleUsecaseTest extends ApplicationTestBase {
 	@Mock
 	private ArticleGetServicePort articleGetService;
 	@Mock
-	private GetCategoryPort getCategoryPort;
+	private GetCategoryUsecase getCategoryPort;
 	@Mock
 	private ManageArticleReminderPort manageArticleReminderPort;
 	@Mock

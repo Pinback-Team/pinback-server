@@ -9,17 +9,15 @@ import org.springframework.transaction.annotation.Transactional;
 import com.pinback.application.config.JobImageConfig;
 import com.pinback.application.constant.dto.response.JobResponse;
 import com.pinback.application.constant.dto.response.JobsResponse;
-import com.pinback.application.constant.port.in.ConstantManagementPort;
 import com.pinback.domain.common.enums.Job;
 
 import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
-public class ConstantManagementUsecase implements ConstantManagementPort {
+public class ConstantManagementUsecase {
 	private final JobImageConfig jobImageConfig;
 
-	@Override
 	@Transactional(readOnly = true)
 	public JobsResponse getJobs() {
 		List<JobResponse> jobResponses = Arrays.stream(Job.values())

@@ -13,9 +13,9 @@ import com.pinback.api.category.dto.request.UpdateCategoryRequestV3;
 import com.pinback.application.category.dto.response.CategoryDetailResponseV3;
 import com.pinback.application.category.dto.response.CreateCategoryResponseV3;
 import com.pinback.application.category.dto.response.UpdateCategoryResponseV3;
-import com.pinback.application.category.port.in.CreateCategoryPort;
-import com.pinback.application.category.port.in.GetCategoryPort;
-import com.pinback.application.category.port.in.UpdateCategoryPort;
+import com.pinback.application.category.usecase.command.CreateCategoryUsecase;
+import com.pinback.application.category.usecase.command.UpdateCategoryUsecase;
+import com.pinback.application.category.usecase.query.GetCategoryUsecase;
 import com.pinback.domain.user.entity.User;
 import com.pinback.shared.annotation.CurrentUser;
 import com.pinback.shared.dto.ResponseDto;
@@ -31,9 +31,9 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 @Tag(name = "CategoryV3", description = "카테고리 관리 API V3")
 public class CategoryControllerV3 {
-	private final CreateCategoryPort createCategoryPort;
-	private final UpdateCategoryPort updateCategoryPort;
-	private final GetCategoryPort getCategoryPort;
+	private final CreateCategoryUsecase createCategoryPort;
+	private final UpdateCategoryUsecase updateCategoryPort;
+	private final GetCategoryUsecase getCategoryPort;
 
 	@Operation(summary = "카테고리 생성 V3", description = "공개여부 설정을 추가하여 새로운 카테고리를 생성합니다")
 	@PostMapping
