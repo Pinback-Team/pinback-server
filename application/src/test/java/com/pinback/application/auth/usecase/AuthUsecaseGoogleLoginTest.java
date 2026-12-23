@@ -22,7 +22,7 @@ import com.pinback.application.auth.service.JwtProvider;
 import com.pinback.application.common.exception.S3UploadException;
 import com.pinback.application.config.ProfileImageConfig;
 import com.pinback.application.google.dto.response.GoogleLoginResponse;
-import com.pinback.application.notification.port.in.SavePushSubscriptionPort;
+import com.pinback.application.notification.usecase.command.SavePushSubscriptionUsecase;
 import com.pinback.application.user.port.out.UserGetServicePort;
 import com.pinback.application.user.port.out.UserSaveServicePort;
 import com.pinback.application.user.port.out.UserUpdateServicePort;
@@ -48,7 +48,7 @@ class AuthUsecaseGoogleLoginTest {
 	@Mock
 	private JwtProvider jwtProvider;
 	@Mock
-	private SavePushSubscriptionPort savePushSubscriptionPort;
+	private SavePushSubscriptionUsecase savePushSubscriptionPort;
 	@Mock
 	private UserGetServicePort userGetServicePort;
 	@Mock

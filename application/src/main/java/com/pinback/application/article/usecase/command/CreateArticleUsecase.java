@@ -12,8 +12,8 @@ import com.pinback.application.article.port.out.ArticleSaveServicePort;
 import com.pinback.application.category.usecase.query.GetCategoryUsecase;
 import com.pinback.application.common.exception.ArticleAlreadyExistException;
 import com.pinback.application.common.exception.MemoLengthLimitException;
-import com.pinback.application.notification.port.in.GetPushSubscriptionPort;
-import com.pinback.application.notification.port.in.ScheduleArticleReminderPort;
+import com.pinback.application.notification.usecase.command.ScheduleArticleReminderUsecase;
+import com.pinback.application.notification.usecase.query.GetPushSubscriptionUsecase;
 import com.pinback.application.test.port.out.ArticleMetadataPort;
 import com.pinback.domain.article.entity.Article;
 import com.pinback.domain.category.entity.Category;
@@ -36,8 +36,8 @@ public class CreateArticleUsecase {
 
 	private final GetCategoryUsecase getCategoryPort;
 
-	private final GetPushSubscriptionPort getPushSubscription;
-	private final ScheduleArticleReminderPort scheduleArticleReminder;
+	private final GetPushSubscriptionUsecase getPushSubscription;
+	private final ScheduleArticleReminderUsecase scheduleArticleReminder;
 
 	private final ArticleMetadataPort articleMetadataPort;
 	private final ArticleWithMetadataSaver articleWithMetadataSaver;

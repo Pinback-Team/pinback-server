@@ -10,8 +10,8 @@ import com.pinback.application.article.dto.command.ArticleUpdateCommand;
 import com.pinback.application.article.port.out.ArticleGetServicePort;
 import com.pinback.application.category.usecase.query.GetCategoryUsecase;
 import com.pinback.application.common.exception.MemoLengthLimitException;
-import com.pinback.application.notification.port.in.GetPushSubscriptionPort;
-import com.pinback.application.notification.port.in.ManageArticleReminderPort;
+import com.pinback.application.notification.usecase.command.ManageArticleReminderUsecase;
+import com.pinback.application.notification.usecase.query.GetPushSubscriptionUsecase;
 import com.pinback.domain.article.entity.Article;
 import com.pinback.domain.category.entity.Category;
 import com.pinback.domain.notification.entity.PushSubscription;
@@ -29,9 +29,9 @@ public class UpdateArticleUsecase {
 
 	private final ArticleGetServicePort articleGetService;
 	private final GetCategoryUsecase getCategoryPort;
-	private final ManageArticleReminderPort manageArticleReminderPort;
+	private final ManageArticleReminderUsecase manageArticleReminderPort;
 
-	private final GetPushSubscriptionPort getPushSubscription;
+	private final GetPushSubscriptionUsecase getPushSubscription;
 
 	public void updateArticle(User user, long articleId, ArticleUpdateCommand command) {
 		validateMemoLength(command.memo());
