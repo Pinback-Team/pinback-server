@@ -21,7 +21,6 @@ import com.pinback.application.category.dto.CategoryForDashboardDto;
 import com.pinback.application.category.dto.response.CategoriesForDashboardResponse;
 import com.pinback.application.category.dto.response.CategoriesForExtensionResponse;
 import com.pinback.application.category.port.out.CategoryGetServicePort;
-import com.pinback.application.common.exception.CategoryNotFoundException;
 import com.pinback.domain.article.entity.Article;
 import com.pinback.domain.category.entity.Category;
 import com.pinback.domain.user.entity.User;
@@ -140,40 +139,5 @@ class GetCategoryUsecaseTest extends ApplicationTestBase {
 		// then
 		assertThat(response.categories()).isEmpty();
 		verify(categoryGetServicePort).findAllForDashboard(user.getId());
-	}
-
-	@DisplayName("특정 카테고리를 소유자와 함께 조회할 수 있다")
-	@Test
-	void getCategoryAndUser_Success() {
-		// given
-		Long categoryId = 1L;
-
-		when(categoryGetServicePort.getCategoryAndUser(categoryId, user)).thenReturn(category1);
-
-		// when
-		Category result = getCategoryUsecase.getCategoryAndUser(categoryId, user);
-
-		// then
-		assertThat(result).isEqualTo(category1);
-		assertThat(result.getName()).isEqualTo("카테고리1");
-		assertThat(result.getUser()).isEqualTo(user);
-
-		verify(categoryGetServicePort).getCategoryAndUser(categoryId, user);
-	}
-
-	@DisplayName("존재하지 않는 카테고리를 조회하면 예외가 전파된다")
-	@Test
-	void getCategoryAndUser_CategoryNotFound() {
-		// given
-		Long nonExistentCategoryId = 999L;
-
-		when(categoryGetServicePort.getCategoryAndUser(nonExistentCategoryId, user))
-			.thenThrow(new CategoryNotFoundException());
-
-		// when & then
-		assertThatThrownBy(() -> getCategoryUsecase.getCategoryAndUser(nonExistentCategoryId, user))
-			.isInstanceOf(CategoryNotFoundException.class);
-
-		verify(categoryGetServicePort).getCategoryAndUser(nonExistentCategoryId, user);
 	}
 }

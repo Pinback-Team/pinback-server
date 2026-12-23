@@ -16,7 +16,7 @@ import com.pinback.application.ApplicationTestBase;
 import com.pinback.application.article.dto.command.ArticleCreateCommand;
 import com.pinback.application.article.port.out.ArticleGetServicePort;
 import com.pinback.application.article.port.out.ArticleSaveServicePort;
-import com.pinback.application.category.usecase.query.GetCategoryUsecase;
+import com.pinback.application.category.port.out.CategoryGetServicePort;
 import com.pinback.application.common.exception.ArticleAlreadyExistException;
 import com.pinback.application.common.exception.MemoLengthLimitException;
 import com.pinback.application.notification.usecase.command.ScheduleArticleReminderUsecase;
@@ -33,7 +33,7 @@ class CreateArticleUsecaseTest extends ApplicationTestBase {
 	@Mock
 	private ArticleSaveServicePort articleSaveService;
 	@Mock
-	private GetCategoryUsecase getCategoryPort;
+	private CategoryGetServicePort getCategoryPort;
 	@Mock
 	private GetPushSubscriptionUsecase getPushSubscription;
 	@Mock
