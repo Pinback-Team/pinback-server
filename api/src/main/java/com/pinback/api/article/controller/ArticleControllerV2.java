@@ -12,8 +12,8 @@ import org.springframework.web.bind.annotation.RestController;
 import com.pinback.application.article.dto.query.PageQuery;
 import com.pinback.application.article.dto.response.ReadRemindArticleResponse;
 import com.pinback.application.article.dto.response.TodayRemindResponseV2;
-import com.pinback.application.article.port.in.GetArticlePort;
-import com.pinback.application.article.port.in.UpdateArticleStatusPort;
+import com.pinback.application.article.usecase.command.UpdateArticleStatusUsecase;
+import com.pinback.application.article.usecase.query.GetArticleUsecase;
 import com.pinback.domain.user.entity.User;
 import com.pinback.shared.annotation.CurrentUser;
 import com.pinback.shared.dto.ResponseDto;
@@ -30,8 +30,8 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 @Tag(name = "ArticleV2", description = "아티클 관리 API V2")
 public class ArticleControllerV2 {
-	private final GetArticlePort getArticlePort;
-	private final UpdateArticleStatusPort updateArticleStatusPort;
+	private final GetArticleUsecase getArticlePort;
+	private final UpdateArticleStatusUsecase updateArticleStatusPort;
 
 	@Operation(summary = "리마인드 아티클 조회 v2", description = "오늘 리마인드할 아티클을 읽음/안읽음 상태별로 조회합니다.")
 	@GetMapping("/remind")

@@ -32,7 +32,6 @@ import com.pinback.application.article.dto.response.RemindArticleResponseV3;
 import com.pinback.application.article.dto.response.TodayRemindResponse;
 import com.pinback.application.article.dto.response.TodayRemindResponseV2;
 import com.pinback.application.article.dto.response.TodayRemindResponseV3;
-import com.pinback.application.article.port.in.GetArticlePort;
 import com.pinback.application.article.port.out.ArticleGetServicePort;
 import com.pinback.application.category.usecase.query.GetCategoryUsecase;
 import com.pinback.application.common.exception.ArticleNotFoundException;
@@ -47,12 +46,11 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
-public class GetArticleUsecase implements GetArticlePort {
+public class GetArticleUsecase {
 
 	private final ArticleGetServicePort articleGetServicePort;
 	private final GetCategoryUsecase getCategoryPort;
 
-	@Override
 	public ArticleDetailResponse getArticleDetail(User user, long articleId) {
 		try {
 			Article article = articleGetServicePort.findByUserAndId(user, articleId);
@@ -62,13 +60,11 @@ public class GetArticleUsecase implements GetArticlePort {
 		}
 	}
 
-	@Override
 	public ArticleDetailResponse checkArticleExists(User user, String url) {
 		Optional<Article> article = articleGetServicePort.findByUrlAndUser(user, url);
 		return article.map(ArticleDetailResponse::from).orElse(null);
 	}
 
-	@Override
 	public GetAllArticlesResponse getAllArticles(User user, PageQuery query) {
 		ArticlesWithUnreadCountDto result = articleGetServicePort.findAll(
 			user, PageRequest.of(query.pageNumber(), query.pageSize()));
@@ -87,7 +83,6 @@ public class GetArticleUsecase implements GetArticlePort {
 		);
 	}
 
-	@Override
 	public ArticlesPageResponse getAllArticlesByCategory(User user, long categoryId, Boolean isRead, PageQuery query) {
 		Category category = getCategoryPort.getCategoryAndUser(categoryId, user);
 
@@ -105,7 +100,6 @@ public class GetArticleUsecase implements GetArticlePort {
 		);
 	}
 
-	@Override
 	public ArticlesPageResponse getUnreadArticles(User user, PageQuery query) {
 		ArticlesWithUnreadCountDto result = articleGetServicePort.findUnreadArticles(
 			user, PageRequest.of(query.pageNumber(), query.pageSize()));
@@ -121,7 +115,6 @@ public class GetArticleUsecase implements GetArticlePort {
 		);
 	}
 
-	@Override
 	public TodayRemindResponse getRemindArticles(User user, LocalDateTime now, boolean readStatus, PageQuery query) {
 		LocalDateTime startOfDay = now.toLocalDate().atStartOfDay();
 		LocalDateTime endOfDay = now.toLocalDate().atTime(23, 59, 59, 999999999);
@@ -140,7 +133,6 @@ public class GetArticleUsecase implements GetArticlePort {
 		);
 	}
 
-	@Override
 	public TodayRemindResponseV2 getRemindArticlesV2(
 		User user,
 		LocalDateTime now,
@@ -174,13 +166,11 @@ public class GetArticleUsecase implements GetArticlePort {
 		);
 	}
 
-	@Override
 	public ArticleDetailResponseV3 getArticleDetailWithMetadata(User user, long articleId) {
 		Article article = articleGetServicePort.findByUserAndId(user, articleId);
 		return ArticleDetailResponseV3.from(article);
 	}
 
-	@Override
 	public TodayRemindResponseV3 getRemindArticlesV3(
 		User user,
 		LocalDateTime now,
@@ -214,7 +204,6 @@ public class GetArticleUsecase implements GetArticlePort {
 		);
 	}
 
-	@Override
 	public ArticleCountInfoResponse getRemindArticlesInfo(User user, LocalDateTime now) {
 		LocalDateTime endBound = now;
 		LocalDateTime startBound = now.minusHours(24);
@@ -232,7 +221,6 @@ public class GetArticleUsecase implements GetArticlePort {
 		);
 	}
 
-	@Override
 	public GetAllArticlesResponseV3 getAllArticlesV3(User user, Boolean readStatus, PageQuery query) {
 		if (readStatus != null && readStatus) {
 			throw new InvalidReadStatusException();
@@ -252,7 +240,6 @@ public class GetArticleUsecase implements GetArticlePort {
 		);
 	}
 
-	@Override
 	public ArticleCountInfoResponse getAllArticlesInfo(User user) {
 		ArticleCountInfoDtoV3 result = articleGetServicePort.findAllCountV3(user);
 
@@ -263,7 +250,6 @@ public class GetArticleUsecase implements GetArticlePort {
 		);
 	}
 
-	@Override
 	public ArticlesPageResponseV3 getAllArticlesByCategoryV3(User user, long categoryId, Boolean readStatus,
 		PageQuery query) {
 		if (readStatus != null && readStatus) {
@@ -286,7 +272,6 @@ public class GetArticleUsecase implements GetArticlePort {
 		);
 	}
 
-	@Override
 	public ArticleCountInfoResponse getAllArticlesInfoByCategoryV3(User user, long categoryId) {
 		Category category = getCategoryPort.getCategoryAndUser(categoryId, user);
 

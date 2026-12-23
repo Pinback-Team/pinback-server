@@ -7,7 +7,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.pinback.application.article.dto.command.ArticleCreateCommand;
 import com.pinback.application.article.dto.response.ArticleMetadataResponse;
-import com.pinback.application.article.port.in.CreateArticlePort;
 import com.pinback.application.article.port.out.ArticleGetServicePort;
 import com.pinback.application.article.port.out.ArticleSaveServicePort;
 import com.pinback.application.category.usecase.query.GetCategoryUsecase;
@@ -28,7 +27,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class CreateArticleUsecase implements CreateArticlePort {
+public class CreateArticleUsecase {
 
 	private static final long MEMO_LIMIT_LENGTH = 500;
 
@@ -43,7 +42,6 @@ public class CreateArticleUsecase implements CreateArticlePort {
 	private final ArticleMetadataPort articleMetadataPort;
 	private final ArticleWithMetadataSaver articleWithMetadataSaver;
 
-	@Override
 	@Transactional
 	public void createArticle(User user, ArticleCreateCommand command) {
 		validateArticleCreation(user, command);
@@ -59,7 +57,6 @@ public class CreateArticleUsecase implements CreateArticlePort {
 	 * 외부 메타데이터 조회(최대 수 초) 동안 트랜잭션과 DB 커넥션을 잡지 않도록 이 메서드에는 트랜잭션을 두지 않는다.
 	 * NOT_SUPPORTED로 두면 첫 중복 검사에서 만든 EntityManager가 메서드 끝까지 묶여 커넥션을 계속 점유한다.
 	 */
-	@Override
 	public void createArticleV3(User user, ArticleCreateCommand command) {
 		// 1. url 중복, 메모 길이 검증 (중복이면 외부 호출 없이 거절)
 		validateArticleCreation(user, command);

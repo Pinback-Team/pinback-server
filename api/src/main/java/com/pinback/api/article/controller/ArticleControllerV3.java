@@ -17,8 +17,8 @@ import com.pinback.application.article.dto.response.ArticleDetailResponseV3;
 import com.pinback.application.article.dto.response.ArticlesPageResponseV3;
 import com.pinback.application.article.dto.response.GetAllArticlesResponseV3;
 import com.pinback.application.article.dto.response.TodayRemindResponseV3;
-import com.pinback.application.article.port.in.CreateArticlePort;
-import com.pinback.application.article.port.in.GetArticlePort;
+import com.pinback.application.article.usecase.command.CreateArticleUsecase;
+import com.pinback.application.article.usecase.query.GetArticleUsecase;
 import com.pinback.domain.user.entity.User;
 import com.pinback.infrastructure.article.service.ArticleUpdateService;
 import com.pinback.shared.annotation.CurrentUser;
@@ -37,8 +37,8 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 @Tag(name = "ArticleV3", description = "아티클 관리 API V3")
 public class ArticleControllerV3 {
-	private final CreateArticlePort createArticlePort;
-	private final GetArticlePort getArticlePort;
+	private final CreateArticleUsecase createArticlePort;
+	private final GetArticleUsecase getArticlePort;
 	private final ArticleUpdateService articleMetadataUpdateService;
 
 	@Operation(summary = "아티클 생성v3", description = "url에서 썸네일과 제목을 추출하여 새로운 아티클을 생성합니다")

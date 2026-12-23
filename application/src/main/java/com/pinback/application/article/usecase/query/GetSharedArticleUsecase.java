@@ -9,7 +9,6 @@ import com.pinback.application.article.dto.SharedArticleDto;
 import com.pinback.application.article.dto.response.SharedArticleDetailResponse;
 import com.pinback.application.article.dto.response.SharedArticlePageResponse;
 import com.pinback.application.article.dto.response.SharedArticleResponse;
-import com.pinback.application.article.port.in.GetSharedArticlePort;
 import com.pinback.application.article.port.out.ArticleGetServicePort;
 import com.pinback.application.article.port.out.SharedArticleRedisPort;
 import com.pinback.application.common.exception.SharedArticleNotFoundException;
@@ -21,11 +20,10 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
-public class GetSharedArticleUsecase implements GetSharedArticlePort {
+public class GetSharedArticleUsecase {
 	private final SharedArticleRedisPort sharedArticleRedisPort;
 	private final ArticleGetServicePort articleGetServicePort;
 
-	@Override
 	public SharedArticlePageResponse getAllSharedArticle(User user) {
 		if (user.getJob() == null) {
 			return SharedArticlePageResponse.of(null, List.of());
@@ -45,7 +43,6 @@ public class GetSharedArticleUsecase implements GetSharedArticlePort {
 		return SharedArticlePageResponse.of(jobValue, articleResponses);
 	}
 
-	@Override
 	public SharedArticleDetailResponse getSharedArticleDetail(User user, Long articleId) {
 		String jobKey = user.getJob().getKey();
 		List<Long> sharedIds = sharedArticleRedisPort.getSharedArticleIdsByJob(jobKey);

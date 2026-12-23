@@ -7,7 +7,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.pinback.application.article.dto.command.ArticleUpdateCommand;
-import com.pinback.application.article.port.in.UpdateArticlePort;
 import com.pinback.application.article.port.out.ArticleGetServicePort;
 import com.pinback.application.category.usecase.query.GetCategoryUsecase;
 import com.pinback.application.common.exception.MemoLengthLimitException;
@@ -24,7 +23,7 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 @Transactional
-public class UpdateArticleUsecase implements UpdateArticlePort {
+public class UpdateArticleUsecase {
 
 	private static final long MEMO_LIMIT_LENGTH = 500;
 
@@ -34,7 +33,6 @@ public class UpdateArticleUsecase implements UpdateArticlePort {
 
 	private final GetPushSubscriptionPort getPushSubscription;
 
-	@Override
 	public void updateArticle(User user, long articleId, ArticleUpdateCommand command) {
 		validateMemoLength(command.memo());
 
