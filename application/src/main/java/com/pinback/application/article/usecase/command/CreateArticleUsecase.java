@@ -2,6 +2,7 @@ package com.pinback.application.article.usecase.command;
 
 import java.time.LocalDateTime;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -12,12 +13,10 @@ import com.pinback.application.article.port.out.ArticleSaveServicePort;
 import com.pinback.application.category.port.out.CategoryGetServicePort;
 import com.pinback.application.common.exception.ArticleAlreadyExistException;
 import com.pinback.application.common.exception.MemoLengthLimitException;
-import com.pinback.application.notification.usecase.command.ScheduleArticleReminderUsecase;
-import com.pinback.application.notification.usecase.query.GetPushSubscriptionUsecase;
+import com.pinback.application.notification.event.ArticleReminderChangedEvent;
 import com.pinback.application.test.port.out.ArticleMetadataPort;
 import com.pinback.domain.article.entity.Article;
 import com.pinback.domain.category.entity.Category;
-import com.pinback.domain.notification.entity.PushSubscription;
 import com.pinback.domain.user.entity.User;
 import com.pinback.shared.util.TextUtil;
 
@@ -36,8 +35,7 @@ public class CreateArticleUsecase {
 
 	private final CategoryGetServicePort getCategoryPort;
 
-	private final GetPushSubscriptionUsecase getPushSubscription;
-	private final ScheduleArticleReminderUsecase scheduleArticleReminder;
+	private final ApplicationEventPublisher eventPublisher;
 
 	private final ArticleMetadataPort articleMetadataPort;
 	private final ArticleWithMetadataSaver articleWithMetadataSaver;
@@ -50,7 +48,7 @@ public class CreateArticleUsecase {
 		Article article = Article.create(command.url(), command.memo(), user, category, command.remindTime());
 		Article savedArticle = articleSaveService.save(article);
 
-		scheduleReminderIfNeeded(savedArticle, user, command.remindTime());
+		eventPublisher.publishEvent(new ArticleReminderChangedEvent(savedArticle.getId(), user.getId()));
 	}
 
 	/**
@@ -80,10 +78,4 @@ public class CreateArticleUsecase {
 		}
 	}
 
-	private void scheduleReminderIfNeeded(Article article, User user, LocalDateTime remindTime) {
-		if (remindTime != null && !remindTime.isBefore(LocalDateTime.now())) {
-			PushSubscription subscriptionInfo = getPushSubscription.findPushSubscription(user);
-			scheduleArticleReminder.schedule(article, user, subscriptionInfo.getToken());
-		}
-	}
 }

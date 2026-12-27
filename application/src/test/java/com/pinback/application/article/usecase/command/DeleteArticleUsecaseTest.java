@@ -9,12 +9,14 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import com.pinback.application.ApplicationTestBase;
 import com.pinback.application.article.port.out.ArticleDeleteServicePort;
 import com.pinback.application.article.port.out.ArticleGetServicePort;
 import com.pinback.application.common.exception.ArticleNotOwnedException;
+import com.pinback.application.notification.event.ArticleReminderChangedEvent;
 import com.pinback.domain.article.entity.Article;
 import com.pinback.domain.category.entity.Category;
 import com.pinback.domain.user.entity.User;
@@ -25,6 +27,8 @@ class DeleteArticleUsecaseTest extends ApplicationTestBase {
 	private ArticleGetServicePort articleGetService;
 	@Mock
 	private ArticleDeleteServicePort articleDeleteService;
+	@Mock
+	private ApplicationEventPublisher eventPublisher;
 
 	@InjectMocks
 	private DeleteArticleUsecase deleteArticleUsecase;
@@ -41,7 +45,6 @@ class DeleteArticleUsecaseTest extends ApplicationTestBase {
 
 		otherUser = userWithEmail("other@example.com");
 		ReflectionTestUtils.setField(otherUser, "id", java.util.UUID.randomUUID());
-
 		category = category(user);
 		article = articleWithCategory(user, category);
 	}
@@ -59,6 +62,7 @@ class DeleteArticleUsecaseTest extends ApplicationTestBase {
 		// then
 		verify(articleGetService).findById(articleId);
 		verify(articleDeleteService).delete(article);
+		verify(eventPublisher).publishEvent(new ArticleReminderChangedEvent(articleId, user.getId()));
 	}
 
 	@DisplayName("다른 사용자의 아티클은 삭제할 수 없다")
@@ -74,6 +78,7 @@ class DeleteArticleUsecaseTest extends ApplicationTestBase {
 
 		verify(articleGetService).findById(articleId);
 		verifyNoInteractions(articleDeleteService);
+		verifyNoInteractions(eventPublisher);
 	}
 
 	@DisplayName("존재하지 않는 아티클 삭제 시 예외가 발생한다")
@@ -90,5 +95,6 @@ class DeleteArticleUsecaseTest extends ApplicationTestBase {
 
 		verify(articleGetService).findById(nonExistentArticleId);
 		verifyNoInteractions(articleDeleteService);
+		verifyNoInteractions(eventPublisher);
 	}
 }
