@@ -56,10 +56,6 @@ public class GetCategoryUsecase {
 		return CategoriesForDashboardResponse.of(categoryResponses);
 	}
 
-	public Category getCategoryAndUser(long categoryId, User user) {
-		return categoryGetServicePort.getCategoryAndUser(categoryId, user);
-	}
-
 	public CategoryDetailResponseV3 getCategoryDetail(User user, Long categoryId) {
 		Category category = categoryGetServicePort.getCategoryAndUser(categoryId, user);
 

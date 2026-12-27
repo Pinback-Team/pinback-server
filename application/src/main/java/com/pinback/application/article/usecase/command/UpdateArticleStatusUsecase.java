@@ -7,7 +7,7 @@ import com.pinback.application.article.dto.AcornCollectResult;
 import com.pinback.application.article.dto.response.ReadArticleResponse;
 import com.pinback.application.article.dto.response.ReadRemindArticleResponse;
 import com.pinback.application.article.port.out.ArticleGetServicePort;
-import com.pinback.application.user.usecase.command.ManageAcornUsecase;
+import com.pinback.application.user.port.out.AcornServicePort;
 import com.pinback.domain.article.entity.Article;
 import com.pinback.domain.user.entity.User;
 
@@ -21,7 +21,7 @@ import lombok.extern.slf4j.Slf4j;
 public class UpdateArticleStatusUsecase {
 
 	private final ArticleGetServicePort articleGetService;
-	private final ManageAcornUsecase manageAcornPort;
+	private final AcornServicePort manageAcornPort;
 
 	public ReadArticleResponse updateArticleStatus(User user, long articleId) {
 		Article article = articleGetService.findByUserAndId(user, articleId);
