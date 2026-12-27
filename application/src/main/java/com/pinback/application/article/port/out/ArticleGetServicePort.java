@@ -26,6 +26,8 @@ public interface ArticleGetServicePort {
 
 	Article findById(long articleId);
 
+	Optional<Article> findOptionalById(long articleId);
+
 	Optional<Article> findByUrlAndUser(User user, String url);
 
 	Article findByUserAndId(User user, long articleId);

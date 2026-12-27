@@ -1,8 +1,8 @@
 package com.pinback.application.article.usecase.command;
 
-import java.time.LocalDateTime;
 import java.util.Objects;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -10,11 +10,9 @@ import com.pinback.application.article.dto.command.ArticleUpdateCommand;
 import com.pinback.application.article.port.out.ArticleGetServicePort;
 import com.pinback.application.category.port.out.CategoryGetServicePort;
 import com.pinback.application.common.exception.MemoLengthLimitException;
-import com.pinback.application.notification.usecase.command.ManageArticleReminderUsecase;
-import com.pinback.application.notification.usecase.query.GetPushSubscriptionUsecase;
+import com.pinback.application.notification.event.ArticleReminderChangedEvent;
 import com.pinback.domain.article.entity.Article;
 import com.pinback.domain.category.entity.Category;
-import com.pinback.domain.notification.entity.PushSubscription;
 import com.pinback.domain.user.entity.User;
 import com.pinback.shared.util.TextUtil;
 
@@ -29,9 +27,7 @@ public class UpdateArticleUsecase {
 
 	private final ArticleGetServicePort articleGetService;
 	private final CategoryGetServicePort getCategoryPort;
-	private final ManageArticleReminderUsecase manageArticleReminderPort;
-
-	private final GetPushSubscriptionUsecase getPushSubscription;
+	private final ApplicationEventPublisher eventPublisher;
 
 	public void updateArticle(User user, long articleId, ArticleUpdateCommand command) {
 		validateMemoLength(command.memo());
@@ -42,24 +38,14 @@ public class UpdateArticleUsecase {
 		Category category = getCategoryPort.getCategoryAndUser(command.categoryId(), user);
 		article.update(command.memo(), category, command.remindTime());
 
-		handleReminderUpdate(article, user, command.now(), command.remindTime(), remindTimeChanged, articleId);
+		if (remindTimeChanged) {
+			eventPublisher.publishEvent(new ArticleReminderChangedEvent(articleId, user.getId()));
+		}
 	}
 
 	private void validateMemoLength(String memo) {
 		if (TextUtil.countGraphemeClusters(memo) > MEMO_LIMIT_LENGTH) {
 			throw new MemoLengthLimitException();
-		}
-	}
-
-	private void handleReminderUpdate(Article article, User user, LocalDateTime now, LocalDateTime remindTime,
-		boolean remindTimeChanged, long articleId) {
-		if (remindTimeChanged) {
-			manageArticleReminderPort.cancelArticleReminder(articleId, user.getId());
-
-			if (remindTime != null && !remindTime.isBefore(now)) {
-				PushSubscription subscriptionInfo = getPushSubscription.findPushSubscription(user);
-				manageArticleReminderPort.scheduleArticleReminder(article, user, subscriptionInfo.getToken());
-			}
 		}
 	}
 }

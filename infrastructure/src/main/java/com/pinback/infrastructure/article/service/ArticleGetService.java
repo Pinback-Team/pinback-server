@@ -50,7 +50,12 @@ public class ArticleGetService implements ArticleGetServicePort {
 
 	@Override
 	public Article findById(long articleId) {
-		return articleRepository.findById(articleId).orElseThrow(ArticleNotFoundException::new);
+		return findOptionalById(articleId).orElseThrow(ArticleNotFoundException::new);
+	}
+
+	@Override
+	public Optional<Article> findOptionalById(long articleId) {
+		return articleRepository.findById(articleId);
 	}
 
 	@Override

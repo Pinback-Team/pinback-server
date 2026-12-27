@@ -3,7 +3,6 @@ package com.pinback.infrastructure.notification.service;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import com.pinback.application.notification.port.out.NotificationServicePort;
 import com.pinback.domain.article.entity.Article;
@@ -16,7 +15,6 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-@Transactional
 public class NotificationService implements NotificationServicePort {
 
 	private final RedisNotificationService redisNotificationService;

@@ -30,7 +30,6 @@ public class RedisNotificationService {
 	}
 
 	public void scheduleArticleReminder(Article article, User user, String token) {
-
 		try {
 			String notificationId = generateNotificationId(article.getId(), user.getId());
 			String notificationKey = NOTIFICATION_PREFIX + notificationId;
@@ -38,42 +37,32 @@ public class RedisNotificationService {
 
 			NotificationData notificationData = createNotificationData(article, user, token, article.getRemindAt());
 
-			long ttlSeconds = calculateTTLSeconds(article.getRemindAt());
+			Duration remaining = Duration.between(LocalDateTime.now(), article.getRemindAt());
+			if (!remaining.isPositive()) {
+				return;
+			}
+			// 밀리초 미만을 올림해 예약 시각 전에 만료되지 않도록 한다.
+			Duration ttl = Duration.ofMillis(remaining.plusNanos(999_999).toMillis());
+			objectRedisTemplate.opsForValue().set(notificationDataKey, notificationData, ttl.plusSeconds(100000));
+			objectRedisTemplate.opsForValue().set(notificationKey, notificationData, ttl);
 
-			objectRedisTemplate.opsForValue().set(notificationKey, notificationData, Duration.ofSeconds(ttlSeconds));
-			objectRedisTemplate.opsForValue()
-				.set(notificationDataKey, notificationData,
-					Duration.ofSeconds(ttlSeconds + 100000)); //TODO: 명확한 TTL 정책 필요
-
-			log.info("Article 알림 예약 완료: articleId={}, userId={}, notificationId={}, remindTime={}, ttlSeconds={}",
-				article.getId(), user.getId(), notificationId, article.getRemindAt(), ttlSeconds);
-
+			log.info("Article 알림 예약 완료: articleId={}, userId={}, notificationId={}, remindTime={}, ttlMillis={}",
+				article.getId(), user.getId(), notificationId, article.getRemindAt(), ttl.toMillis());
 		} catch (Exception e) {
 			log.error("Article 알림 예약 실패: articleId={}, userId={}, remindTime={}",
 				article.getId(), user.getId(), article.getRemindAt(), e);
-
 		}
 	}
 
 	public void cancelArticleReminder(Long articleId, UUID userId) {
 		try {
-			String notificationPattern = NOTIFICATION_PREFIX + articleId + ":" + userId + ":*";
-			String dataPattern = NOTIFICATION_PREFIX_DATA + articleId + ":" + userId + ":*";
-
-			var notificationKeys = objectRedisTemplate.keys(notificationPattern);
-			var dataKeys = objectRedisTemplate.keys(dataPattern);
-
-			int deletedCount = 0;
-
-			if (notificationKeys != null && !notificationKeys.isEmpty()) {
-				objectRedisTemplate.delete(notificationKeys);
-				deletedCount += notificationKeys.size();
-			}
-
-			if (dataKeys != null && !dataKeys.isEmpty()) {
-				objectRedisTemplate.delete(dataKeys);
-				deletedCount += dataKeys.size();
-			}
+			// 이전 형식의 키는 자연 만료되며 만료 리스너가 DB의 리마인드 시각을 확인한다.
+			String notificationId = generateNotificationId(articleId, userId);
+			boolean reservationDeleted = Boolean.TRUE.equals(
+				objectRedisTemplate.delete(NOTIFICATION_PREFIX + notificationId));
+			boolean dataDeleted = Boolean.TRUE.equals(
+				objectRedisTemplate.delete(NOTIFICATION_PREFIX_DATA + notificationId));
+			int deletedCount = (reservationDeleted ? 1 : 0) + (dataDeleted ? 1 : 0);
 
 			if (deletedCount > 0) {
 				log.info("Article 알림 취소 완료: articleId={}, userId={}, 삭제된 키 수={}",
@@ -81,7 +70,6 @@ public class RedisNotificationService {
 			} else {
 				log.debug("취소할 알림이 없습니다: articleId={}, userId={}", articleId, userId);
 			}
-
 		} catch (Exception e) {
 			log.error("Article 알림 취소 실패: articleId={}, userId={}", articleId, userId, e);
 		}
@@ -99,10 +87,6 @@ public class RedisNotificationService {
 	}
 
 	private String generateNotificationId(Long articleId, UUID userId) {
-		return articleId + ":" + userId + ":" + System.currentTimeMillis();
-	}
-
-	private long calculateTTLSeconds(LocalDateTime remindTime) {
-		return Duration.between(LocalDateTime.now(), remindTime).getSeconds();
+		return articleId + ":" + userId;
 	}
 }

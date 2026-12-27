@@ -5,12 +5,15 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import com.pinback.application.ApplicationTestBase;
 import com.pinback.application.article.dto.command.ArticleCreateCommand;
@@ -19,11 +22,9 @@ import com.pinback.application.article.port.out.ArticleSaveServicePort;
 import com.pinback.application.category.port.out.CategoryGetServicePort;
 import com.pinback.application.common.exception.ArticleAlreadyExistException;
 import com.pinback.application.common.exception.MemoLengthLimitException;
-import com.pinback.application.notification.usecase.command.ScheduleArticleReminderUsecase;
-import com.pinback.application.notification.usecase.query.GetPushSubscriptionUsecase;
+import com.pinback.application.notification.event.ArticleReminderChangedEvent;
 import com.pinback.domain.article.entity.Article;
 import com.pinback.domain.category.entity.Category;
-import com.pinback.domain.notification.entity.PushSubscription;
 import com.pinback.domain.user.entity.User;
 
 class CreateArticleUsecaseTest extends ApplicationTestBase {
@@ -35,9 +36,7 @@ class CreateArticleUsecaseTest extends ApplicationTestBase {
 	@Mock
 	private CategoryGetServicePort getCategoryPort;
 	@Mock
-	private GetPushSubscriptionUsecase getPushSubscription;
-	@Mock
-	private ScheduleArticleReminderUsecase scheduleArticleReminder;
+	private ApplicationEventPublisher eventPublisher;
 
 	@InjectMocks
 	private CreateArticleUsecase createArticleUsecase;
@@ -45,14 +44,14 @@ class CreateArticleUsecaseTest extends ApplicationTestBase {
 	private User user;
 	private Category category;
 	private Article article;
-	private PushSubscription pushSubscription;
 
 	@BeforeEach
 	void setUp() {
 		user = user();
+		ReflectionTestUtils.setField(user, "id", UUID.randomUUID());
 		category = category(user);
 		article = articleWithCategory(user, category);
-		pushSubscription = pushSubscription(user);
+		ReflectionTestUtils.setField(article, "id", 1L);
 	}
 
 	@DisplayName("사용자는 아티클을 생성할 수 있다")
@@ -77,6 +76,7 @@ class CreateArticleUsecaseTest extends ApplicationTestBase {
 		verify(articleGetService).checkExistsByUserAndUrl(user, command.url());
 		verify(getCategoryPort).getCategoryAndUser(command.categoryId(), user);
 		verify(articleSaveService).save(any(Article.class));
+		verify(eventPublisher).publishEvent(new ArticleReminderChangedEvent(article.getId(), user.getId()));
 	}
 
 	@DisplayName("사용자는 중복된 URL로 아티클을 생성할 수 없다")
@@ -97,7 +97,7 @@ class CreateArticleUsecaseTest extends ApplicationTestBase {
 			.isInstanceOf(ArticleAlreadyExistException.class);
 
 		verify(articleGetService).checkExistsByUserAndUrl(user, command.url());
-		verifyNoInteractions(getCategoryPort, articleSaveService, getPushSubscription, scheduleArticleReminder);
+		verifyNoInteractions(getCategoryPort, articleSaveService, eventPublisher);
 	}
 
 	@DisplayName("메모가 500자를 초과하면 예외가 발생한다")
@@ -119,12 +119,12 @@ class CreateArticleUsecaseTest extends ApplicationTestBase {
 			.isInstanceOf(MemoLengthLimitException.class);
 
 		verify(articleGetService).checkExistsByUserAndUrl(user, command.url());
-		verifyNoInteractions(getCategoryPort, articleSaveService, getPushSubscription, scheduleArticleReminder);
+		verifyNoInteractions(getCategoryPort, articleSaveService, eventPublisher);
 	}
 
-	@DisplayName("과거 시간으로 리마인더를 설정하면 알림이 예약되지 않는다")
+	@DisplayName("과거 리마인더 시간으로 생성하면 변경 이벤트를 발행한다")
 	@Test
-	void createArticle_PastRemindTime_NoSchedule() {
+	void createArticle_PastRemindTime_PublishesEvent() {
 		// given
 		ArticleCreateCommand command = new ArticleCreateCommand(
 			"https://test-url.com",
@@ -144,12 +144,12 @@ class CreateArticleUsecaseTest extends ApplicationTestBase {
 		verify(articleGetService).checkExistsByUserAndUrl(user, command.url());
 		verify(getCategoryPort).getCategoryAndUser(command.categoryId(), user);
 		verify(articleSaveService).save(any(Article.class));
-		verifyNoInteractions(getPushSubscription, scheduleArticleReminder);
+		verify(eventPublisher).publishEvent(new ArticleReminderChangedEvent(article.getId(), user.getId()));
 	}
 
-	@DisplayName("리마인더 시간이 null이면 알림이 예약되지 않는다")
+	@DisplayName("리마인더 시간 없이 생성해도 변경 이벤트를 발행한다")
 	@Test
-	void createArticle_NullRemindTime_NoSchedule() {
+	void createArticle_NullRemindTime_PublishesEvent() {
 		// given
 		ArticleCreateCommand command = new ArticleCreateCommand(
 			"https://test-url.com",
@@ -169,6 +169,6 @@ class CreateArticleUsecaseTest extends ApplicationTestBase {
 		verify(articleGetService).checkExistsByUserAndUrl(user, command.url());
 		verify(getCategoryPort).getCategoryAndUser(command.categoryId(), user);
 		verify(articleSaveService).save(any(Article.class));
-		verifyNoInteractions(getPushSubscription, scheduleArticleReminder);
+		verify(eventPublisher).publishEvent(new ArticleReminderChangedEvent(article.getId(), user.getId()));
 	}
 }
