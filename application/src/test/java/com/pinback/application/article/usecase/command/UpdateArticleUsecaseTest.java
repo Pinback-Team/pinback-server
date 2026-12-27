@@ -19,8 +19,8 @@ import com.pinback.application.article.dto.command.ArticleUpdateCommand;
 import com.pinback.application.article.port.out.ArticleGetServicePort;
 import com.pinback.application.category.usecase.query.GetCategoryUsecase;
 import com.pinback.application.common.exception.MemoLengthLimitException;
-import com.pinback.application.notification.port.in.GetPushSubscriptionPort;
-import com.pinback.application.notification.port.in.ManageArticleReminderPort;
+import com.pinback.application.notification.usecase.command.ManageArticleReminderUsecase;
+import com.pinback.application.notification.usecase.query.GetPushSubscriptionUsecase;
 import com.pinback.domain.article.entity.Article;
 import com.pinback.domain.category.entity.Category;
 import com.pinback.domain.notification.entity.PushSubscription;
@@ -33,9 +33,9 @@ class UpdateArticleUsecaseTest extends ApplicationTestBase {
 	@Mock
 	private GetCategoryUsecase getCategoryPort;
 	@Mock
-	private ManageArticleReminderPort manageArticleReminderPort;
+	private ManageArticleReminderUsecase manageArticleReminderPort;
 	@Mock
-	private GetPushSubscriptionPort getPushSubscription;
+	private GetPushSubscriptionUsecase getPushSubscription;
 
 	@InjectMocks
 	private UpdateArticleUsecase updateArticleUsecase;

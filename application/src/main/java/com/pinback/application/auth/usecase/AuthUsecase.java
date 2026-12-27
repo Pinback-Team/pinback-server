@@ -18,7 +18,7 @@ import com.pinback.application.common.exception.InvalidTokenException;
 import com.pinback.application.config.ProfileImageConfig;
 import com.pinback.application.google.dto.response.GoogleLoginResponse;
 import com.pinback.application.google.dto.response.GoogleLoginResponseV3;
-import com.pinback.application.notification.port.in.SavePushSubscriptionPort;
+import com.pinback.application.notification.usecase.command.SavePushSubscriptionUsecase;
 import com.pinback.application.user.port.out.UserGetServicePort;
 import com.pinback.application.user.port.out.UserSaveServicePort;
 import com.pinback.application.user.port.out.UserUpdateServicePort;
@@ -40,7 +40,7 @@ public class AuthUsecase {
 	private final UserSaveServicePort userSaveServicePort;
 	private final JwtProvider jwtProvider;
 
-	private final SavePushSubscriptionPort savePushSubscriptionPort;
+	private final SavePushSubscriptionUsecase savePushSubscriptionPort;
 	private final UserGetServicePort userGetServicePort;
 	private final UserUpdateServicePort userUpdateServicePort;
 	private final UserOAuthUsecase userOAuthUsecase;

@@ -28,8 +28,8 @@ import com.pinback.application.article.usecase.command.ArticleWithMetadataSaver;
 import com.pinback.application.article.usecase.command.CreateArticleUsecase;
 import com.pinback.application.category.usecase.query.GetCategoryUsecase;
 import com.pinback.application.common.exception.ArticleAlreadyExistException;
-import com.pinback.application.notification.port.in.GetPushSubscriptionPort;
-import com.pinback.application.notification.port.in.ScheduleArticleReminderPort;
+import com.pinback.application.notification.usecase.command.ScheduleArticleReminderUsecase;
+import com.pinback.application.notification.usecase.query.GetPushSubscriptionUsecase;
 import com.pinback.application.test.port.out.ArticleMetadataPort;
 import com.pinback.domain.article.entity.Article;
 import com.pinback.domain.category.entity.Category;
@@ -62,9 +62,9 @@ class CreateArticleV3IntegrationTest extends ServiceTest {
 	@MockitoBean
 	private ArticleMetadataPort articleMetadataPort;
 	@MockitoBean
-	private GetPushSubscriptionPort getPushSubscription;
+	private GetPushSubscriptionUsecase getPushSubscription;
 	@MockitoBean
-	private ScheduleArticleReminderPort scheduleArticleReminder;
+	private ScheduleArticleReminderUsecase scheduleArticleReminder;
 
 	private User user;
 	private Category category;
